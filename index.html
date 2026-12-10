@@ -104,11 +104,8 @@ p { margin: 0; }
   animation: pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
 .bubble::after { content: ""; position: absolute; bottom: -12px; width: 18px; height: 18px; background: inherit;
   border-right: var(--stroke); border-bottom: var(--stroke); transform: rotate(45deg); }
-/* The owl asks (bubble over the owl, tail on its head); the child answers into the microphone (bubble beside the
-   mic button, tail pointing at it). Texts = the shot's own words (site.md hero row). */
-.b-say { left: 0; bottom: calc(var(--owl-b) + var(--owl-w) * .96 + .9rem); max-width: min(15rem, 80%); background: var(--white);
-  font-size: clamp(1rem, 2.6vw, 1.2rem); line-height: 1.25; animation-delay: .25s; }
-.b-say::after { left: calc(var(--owl-w) / 2 - 9px); }
+/* The owl stands beside the phone; the child answers into the microphone (bubble beside the mic button, tail
+   pointing at it). The question is on the screen itself, so it gets no bubble (founder, round 3 R2). */
 .b-hello { z-index: 3; left: 60%; bottom: 3.5%; width: max-content; max-width: 13rem; background: var(--green-soft); font-size: clamp(1rem, 2.6vw, 1.2rem);
   line-height: 1.25; animation-delay: 1.1s; }
 .b-hello::after { left: -12px; top: calc(50% - 9px); bottom: auto; border-right: 0; border-left: var(--stroke); }
@@ -124,7 +121,6 @@ p { margin: 0; }
   .hero .wrap { grid-template-columns: minmax(0, 1fr); }
   .hero-text { padding-bottom: 0; }
   .stage { min-height: 0; padding-bottom: 4.5rem; }
-  .b-say { max-width: 54%; padding-inline: .8rem; }
   .b-hello { max-width: calc(40% + 2.6rem); padding-inline: .8rem; }
   .hill { height: 5.5rem; }
 }
@@ -138,42 +134,42 @@ p { margin: 0; }
 .steps li:nth-child(3) .num { background: var(--green-soft); }
 @media (max-width: 52rem) { .steps { grid-template-columns: minmax(0, 1fr); } }
 
-/* Od słowa do rozmowy: four real lesson screens of ONE thread (the trial lesson: ball, throw the ball,
-   Can you help me?, Conversation 315), the last one the goal, larger, with the partner's line and the child's answer
-   as bubbles (texts = the shot's own words, site.md "Od słowa do rozmowy" rows). */
-.path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr);
-  gap: 1.6rem; align-items: start; }
+/* Od słowa do rozmowy (round 3, R1): five real lesson screens of ONE thread, the "help" thread of the trial lesson
+   (help, help me, Can you help me?, then Conversation 315: the owl's cue and the child's turn with the hint shown).
+   Every caption says what the child does and why it follows from the step before (site.md rows). */
+.path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.5rem; align-items: start; }
 .path-step { position: relative; display: grid; gap: 1rem; justify-items: center; align-content: start; text-align: center; min-width: 0; }
-.path-step .phone { width: min(12.5rem, 100%); }
-.path-step + .path-step::before { content: ""; position: absolute; left: -1.25rem; top: 9rem; width: .8rem; height: .8rem;
+.path-step .phone { width: 100%; padding: .35rem; border-radius: 1.5rem; }
+.path-step .phone img { border-radius: 1.2rem; }
+.path-step + .path-step::before { content: ""; position: absolute; left: -1.15rem; top: 9rem; width: .7rem; height: .7rem;
   border-top: var(--stroke); border-right: var(--stroke); transform: rotate(45deg); }
-.path-text { display: grid; gap: .5rem; justify-items: center; max-width: 16rem; }
-.path-text p { margin: 0; }
+.path-text { display: grid; gap: .5rem; justify-items: center; }
+.path-text p { margin: 0; font-size: .98rem; }
 .tag { padding: .25rem .85rem; border: var(--stroke); border-radius: 999px; background: var(--gold); font: 800 1rem/1.3 var(--body); }
 .path-step:nth-child(2) .tag { background: var(--blue-soft); }
 .path-step:nth-child(3) .tag { background: var(--green-soft); }
-.path-step:nth-child(4) .tag { background: var(--green); }
-.talk { position: relative; width: min(16rem, 100%); }
-.talk .phone { width: 100%; }
-.talk .bubble { animation: none; font-size: clamp(.95rem, 2.4vw, 1.1rem); line-height: 1.25; padding: .5rem .85rem; }
-.b-line { top: 4.5%; left: -1.4rem; max-width: 62%; background: var(--white); }
-.b-line::after { left: 1.6rem; }
-.b-reply { z-index: 3; left: 58%; bottom: 3.5%; width: max-content; max-width: 11rem; background: var(--green-soft); }
-.b-reply::after { left: -12px; top: calc(50% - 9px); bottom: auto; border-right: 0; border-left: var(--stroke); }
-.b-reply svg { flex: none; width: 1.3em; height: 1.3em; animation: pulse 1.8s ease-in-out 1.8s infinite; }
+.path-step:nth-child(n+4) .tag { background: var(--green); }
 .path-note { margin-top: 2rem; max-width: 40rem; }
-@media (max-width: 52rem) {
-  .path { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
-  .path-step { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); align-items: center; text-align: left; }
-  .path-step .phone { width: 100%; }
+@media (max-width: 60rem) {
+  .path { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; max-width: 34rem; }
+  .path-step { grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr); align-items: center; text-align: left; }
   .path-text { justify-items: start; }
-  .path-step + .path-step::before { left: 4.1rem; top: -1.75rem; transform: rotate(135deg); }
-  .path-step.is-talk { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
-  .is-talk .path-text { order: -1; justify-items: center; }
-  .talk { width: min(15rem, 64vw); }
-  .b-line { left: -12%; }
-  .b-reply { max-width: calc(42% + 2.6rem); }
+  .path-step + .path-step::before { left: 4.9rem; top: -1.75rem; transform: rotate(135deg); }
 }
+@media (max-width: 26rem) { .path-step { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: .8rem; }
+  .path-step + .path-step::before { left: 3.6rem; } }
+
+/* powtórki (round 3, R5): the real gaps of SpacedRepetitionCalculator as a row of pills */
+.gaps { list-style: none; margin: 0 0 1.5rem; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .5rem; }
+.gaps li { display: inline-flex; align-items: baseline; gap: .3rem; padding: .35rem .9rem; border: var(--stroke); border-radius: 999px;
+  background: var(--white); font: 800 1.05rem/1.3 var(--body); }
+.gaps li small { font: 700 .8rem/1 var(--body); color: var(--ink-soft); }
+.gaps li:first-child { background: var(--gold); }
+.gaps li:nth-child(n+2):nth-child(-n+5) { background: var(--blue-soft); }
+.gaps li:nth-child(n+6) { background: var(--green-soft); }
+.gaps-text { display: grid; gap: .6rem; max-width: 44rem; }
+.gaps-text p { margin: 0; }
 
 /* gallery */
 .band { background: var(--cream-deep); border-block: var(--stroke); }
@@ -282,7 +278,6 @@ p { margin: 0; }
         <svg class="spark s1" aria-hidden="true"><use href="#spark"/></svg>
         <svg class="spark s2" aria-hidden="true"><use href="#spark"/></svg>
         <svg class="spark s3" aria-hidden="true"><use href="#spark"/></svg>
-        <span class="bubble b-say">Powiedz, jak jest „Królik może skakać i biegać.”</span>
         <div class="device">
           <div class="phone"><img src="assets/shot-challenge.webp" width="600" height="1244" alt="Ekran Frazo: „Powiedz po angielsku: Królik może skakać i biegać.”, kafelki królik, móc, skakać, biegać i otwarty mikrofon z napisem „Mów!”"></div>
           <span class="bubble b-hello"><svg aria-hidden="true"><use href="#mic"/></svg>The rabbit can jump and run.</span>
@@ -311,32 +306,49 @@ p { margin: 0; }
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">Od słowa do rozmowy</p>
-        <h2>Z kilku słów robi się rozmowa</h2>
-        <p>Najpierw słowa, potem zwroty, zdania i krótkie rozmowy. Każdy krok korzysta z poprzedniego. Oto jeden przykład z aplikacji:</p>
+        <h2>Z jednego słowa robi się rozmowa</h2>
+        <p>Każdy krok dokłada jedną rzecz do poprzedniego. Oto pięć kolejnych ekranów z lekcji próbnej, wszystkie wokół słowa <b lang="en">help</b>:</p>
       </div>
       <ol class="path">
         <li class="path-step">
-          <div class="phone"><img src="assets/step-word.webp" width="600" height="1244" loading="lazy" alt="Lekcja, nowe słowo: obrazek piłki, podpis „piłka” i mikrofon, który słucha"></div>
-          <div class="path-text"><span class="tag">1. Słowa</span><p>Sowa pyta po polsku, dziecko mówi słowo: <b lang="en">ball</b>.</p></div>
+          <div class="phone"><img src="assets/step-word.webp" width="600" height="1244" loading="lazy" alt="Lekcja, nowe słowo: obrazek uścisku dłoni, podpis „pomagać” i mikrofon „Mów!”"></div>
+          <div class="path-text"><span class="tag">1. Słowo</span><p>Sowa pokazuje obrazek i polskie słowo „pomagać”. Dziecko mówi: <b lang="en">help</b>.</p></div>
         </li>
         <li class="path-step">
-          <div class="phone"><img src="assets/step-phrase.webp" width="600" height="1244" loading="lazy" alt="Lekcja, zwrot: sowa mówi „Powiedz po angielsku: rzucam piłkę”, kafelki „rzucam”, „the”, „piłkę” i otwarty mikrofon „Mów!”"></div>
-          <div class="path-text"><span class="tag">2. Zwroty</span><p>Ze znanych słów powstaje zwrot: <b lang="en">throw the ball</b>.</p></div>
+          <div class="phone"><img src="assets/step-phrase.webp" width="600" height="1244" loading="lazy" alt="Lekcja, zwrot: sowa mówi „Powiedz po angielsku: pomóż mi”, kafelki „pomóż” i „mi”, otwarty mikrofon „Mów!”"></div>
+          <div class="path-text"><span class="tag">2. Zwrot</span><p>Do znanego słowa dochodzi jedno małe. Kafelki pokazują, z czego składa się zwrot: <b lang="en">help me</b>.</p></div>
         </li>
         <li class="path-step">
           <div class="phone"><img src="assets/step-sentence.webp" width="600" height="1244" loading="lazy" alt="Lekcja, zdanie: sowa mówi „Powiedz po angielsku: Czy możesz mi pomóc?”, kafelki „czy możesz”, „pomagać”, „mi” i otwarty mikrofon „Mów!”"></div>
-          <div class="path-text"><span class="tag">3. Zdania</span><p>Potem całe zdanie: <b lang="en">Can you help me?</b></p></div>
+          <div class="path-text"><span class="tag">3. Zdanie</span><p>Ten sam zwrot staje się pytaniem. Dochodzą dwa nowe słowa, „czy możesz”: <b lang="en">Can you help me?</b></p></div>
         </li>
-        <li class="path-step is-talk">
-          <div class="talk">
-            <span class="bubble b-line" lang="en">Oh! That roof is high.</span>
-            <div class="phone"><img src="assets/step-talk.webp" width="600" height="1244" loading="lazy" alt="Rozmowa w ogrodzie: piłka na dachu szopy, ogrodnik mówi „Oh! That roof is high.”, napis „Twoja kolej”, kafelki „can you”, „pomagać”, „me” i otwarty mikrofon „Mów!”"></div>
-            <span class="bubble b-reply" lang="en"><svg aria-hidden="true"><use href="#mic"/></svg>Can you help me?</span>
-          </div>
-          <div class="path-text"><span class="tag">4. Rozmowy</span><p>Piłka wpadła na dach. Ogrodnik mówi po angielsku, a dziecko odpowiada mu na głos zdaniem z kroku 3.</p></div>
+        <li class="path-step">
+          <div class="phone"><img src="assets/step-cue.webp" width="600" height="1244" loading="lazy" alt="Rozmowa w ogrodzie: dziecko i ogrodnik przy szopie, piłka na dachu, pod scenką polecenie sowy „Zapytaj ogrodnika, czy może ci pomóc.”"></div>
+          <div class="path-text"><span class="tag">4. Rozmowa: zadanie</span><p>Piłka wpadła na dach szopy. Ogrodnik mówi po angielsku, a sowa mówi po polsku, o co go zapytać.</p></div>
+        </li>
+        <li class="path-step">
+          <div class="phone"><img src="assets/step-talk.webp" width="600" height="1244" loading="lazy" alt="Rozmowa, kolej dziecka: ogrodnik mówi „Oh! That roof is high.”, napis „Twoja kolej”, kafelki „can you”, „help”, „me” i otwarty mikrofon „Mów!”"></div>
+          <div class="path-text"><span class="tag">5. Rozmowa: odpowiedź</span><p>Dziecko mówi zdanie z kroku 3. Małe słowa <b lang="en">can you</b> i <b lang="en">me</b> widać od razu, a słowo <b lang="en">help</b> sowa odsłania po dotknięciu „Podpowiedź”.</p></div>
         </li>
       </ol>
-      <p class="path-note small">Rozmowy wymagają czytania, dlatego są dla dzieci, które już czytają. W rozmowie też działa podpowiedź sowy.</p>
+      <p class="path-note small">Rozmowy wymagają czytania, dlatego są dla dzieci, które już czytają.</p>
+    </div>
+  </section>
+
+  <section class="section" id="powtorki">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Powtórki</p>
+        <h2>Słowo wraca, zanim wyleci z głowy</h2>
+        <p>Frazo samo pilnuje, kiedy powtórzyć słowo. Gdy odpowiedzi są dobre, przerwy rosną:</p>
+      </div>
+      <ol class="gaps" aria-label="Przerwy między powtórkami słowa, w dniach">
+        <li>ten sam dzień</li><li>1 <small>dzień</small></li><li>2 <small>dni</small></li><li>3 <small>dni</small></li><li>5 <small>dni</small></li><li>13 <small>dni</small></li><li>33 <small>dni</small></li><li>45 <small>dni</small></li>
+      </ol>
+      <div class="gaps-text">
+        <p>Nowe słowo wraca już w następnej lekcji, nawet tego samego dnia. Potem po 1, 2, 3 i 5 dniach, dalej po około dwóch tygodniach i po miesiącu. Najdłuższa przerwa to 45 dni.</p>
+        <p>Po pomyłce słowo wraca szybciej, a przerwy się skracają. Odpowiedź z podpowiedzią sowy też się liczy, tylko przerwa rośnie wolniej. Każda lekcja zaczyna się od powtórek, nowe słowa są potem.</p>
+      </div>
     </div>
   </section>
 
@@ -348,13 +360,13 @@ p { margin: 0; }
       </div>
       <div class="carousel">
       <ul class="gallery" tabindex="0" aria-label="Zrzuty ekranu, przewijane w bok">
-        <li><figure><div class="phone"><img src="assets/shot-tree.webp" width="600" height="1244" loading="lazy" alt="Ekran Drzewo: postać dziecka w koronie na gałęzi, napis „Dziś!”, przycisk „Rozpocznij”"></div><figcaption>Własna postać wspina się po drzewie.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-treehouse.webp" width="600" height="1244" loading="lazy" alt="Domek naklejek na drzewie: po każdej skończonej lekcji dziecko wybiera naklejkę"></div><figcaption>Po każdej lekcji nowa naklejka w domku.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-stickers.webp" width="600" height="1244" loading="lazy" alt="Pełny domek naklejek w krainie Lunapark: naklejki z gwiazdkami i znaczkiem dźwięku, przyjaciele na gałęzi, postać dziecka w okienku domku"></div><figcaption>W Lunaparku naklejki mówią swoje nazwy po angielsku.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-egg.webp" width="600" height="1244" loading="lazy" alt="Ekran „Pełny dzień!”: z jajka wykluł się towarzysz Nutka"></div><figcaption>Pełny dzień to jajko i nowy towarzysz.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-companion.webp" width="600" height="1244" loading="lazy" alt="Karta przyjaciela Lamka: etap 1 z 3, „Gdy urośnie, będzie znać więcej słów”, „Powie słowa, które poznasz w lekcjach”"></div><figcaption>Przyjaciel rośnie i powie słowa poznane w lekcjach.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-map.webp" width="600" height="1244" loading="lazy" alt="Mapa „Mój Świat”: Kraina 1 Las, kółka kolejnych kroków i znacznik „Tu jesteś”"></div><figcaption>Mapa pokazuje drogę przez krainy.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-progress.webp" width="600" height="1244" loading="lazy" alt="Ekran „Postęp”: Powiedziane po angielsku: 5 słów, frekwencja w tygodniu"></div><figcaption>Postęp każdego dziecka w jednym miejscu.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-tree.webp" width="600" height="1244" loading="lazy" alt="Ekran Drzewo: Kraina 5, 27 z 36 gwiazdek, seria 20 dni, postać dziecka na gałęzi z napisem „Dziś!”, przycisk „Rozpocznij”"></div><figcaption>Własna postać wspina się po drzewie. Tu: 20 dni nauki z rzędu.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-stickers.webp" width="600" height="1244" loading="lazy" alt="Domek naklejek na drzewie w krainie Lunapark: naklejki z gwiazdkami, trzej przyjaciele na gałęzi, postać dziecka w okienku domku"></div><figcaption>Po każdej lekcji nowa naklejka w domku.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-map.webp" width="600" height="1244" loading="lazy" alt="Mapa „Mój Świat”: otwarte krainy Wulkan, Pustynia, Chmury, Kryształy i Lunapark ze znacznikiem „Tu jesteś”, dalsze krainy jeszcze zakryte"></div><figcaption>Mapa pokazuje drogę przez krainy.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-friends.webp" width="600" height="1244" loading="lazy" alt="Ekran „Twoi przyjaciele”: masz 4 z 72, większość pól jeszcze zakryta znakiem zapytania"></div><figcaption>Przyjaciele wykluwają się z jajek. Jest ich 72.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-companion.webp" width="600" height="1244" loading="lazy" alt="Karta przyjaciela Mszak: etap 1 z 3, „Gdy urośnie, będzie znać więcej słów”, „Mówi to, co już znasz”: green, small, sleep, tree"></div><figcaption>Przyjaciel mówi słowa, które dziecko już zna.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-wardrobe.webp" width="600" height="1244" loading="lazy" alt="Szafa: postać dziecka w czapce i okularach, zakładki z twarzą, kolorami, czapkami, okularami i tłem, przycisk „Zaskocz mnie!”"></div><figcaption>W szafie dziecko ubiera swoją postać.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-progress.webp" width="600" height="1244" loading="lazy" alt="Ekran „Postęp”: Powiedziane po angielsku: 389 słów, zna 265, frazy 70, zdania 45, rozmowy 4, frekwencja z ostatnich tygodni"></div><figcaption>Postęp każdego dziecka w jednym miejscu.</figcaption></figure></li>
       </ul>
       <div class="car-nav" hidden>
         <button type="button" class="car-btn" data-step="-1" aria-label="Poprzedni zrzut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>

@@ -95,7 +95,7 @@ p { margin: 0; }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.1rem; }
 .stage { position: relative; display: grid; justify-items: center; padding-top: 1rem; min-height: 32rem; }
 .phone { position: relative; z-index: 1; width: min(17.5rem, 66vw); padding: .5rem; background: var(--ink); border-radius: 2.2rem; box-shadow: 0 0 0 3px var(--ink); }
-.phone img { width: 100%; height: auto; aspect-ratio: 1 / 2; object-fit: cover; border-radius: 1.75rem; background: var(--cream); }
+.phone img { width: 100%; height: auto; aspect-ratio: 1080 / 2240; object-fit: cover; border-radius: 1.75rem; background: var(--cream); }
 .bubble { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: .45rem; padding: .6rem 1.05rem;
   border: var(--stroke); border-radius: 18px; box-shadow: var(--lift); font: 800 clamp(1.05rem, 3.6vw, 1.4rem)/1.1 var(--body);
   animation: pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
@@ -132,14 +132,37 @@ p { margin: 0; }
 
 /* gallery */
 .band { background: var(--cream-deep); border-block: var(--stroke); }
-.gallery { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13rem, 1fr); gap: 1.5rem; overflow-x: auto; scroll-snap-type: x mandatory;
-  padding: .5rem .25rem 1.25rem; margin: 0; list-style: none; }
-.gallery li { scroll-snap-align: center; display: grid; gap: .9rem; justify-items: center; text-align: center; min-width: 0; }
-.gallery .phone { width: min(14rem, 62vw); }
-.gallery figcaption { font-weight: 800; font-size: 1.02rem; max-width: 15rem; }
-.gallery figure { margin: 0; display: grid; gap: .9rem; justify-items: center; }
+.carousel { --slide: min(15rem, 60vw); position: relative; }
+/* Without JS: a plain swipeable row with the hint below. With JS (.js): the phone nearest the centre is .is-current,
+   the side ones shrink towards it and peek; arrows, dots and the arrow keys move one phone (founder 2026-12-10). */
+.gallery { position: relative; display: flex; gap: clamp(.75rem, 3vw, 1.5rem); overflow-x: auto; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; padding: .75rem calc(50% - var(--slide) / 2) 1rem; margin: 0; list-style: none; }
+.gallery li { flex: 0 0 var(--slide); scroll-snap-align: center; display: grid; justify-items: center; text-align: center; min-width: 0; }
+.gallery figure { margin: 0; display: grid; gap: .9rem; justify-items: center; align-content: start; }
+.gallery .phone { width: 100%; transform-origin: 100% 50%; transition: transform .35s ease; }
+.gallery figcaption { font-weight: 800; font-size: 1.02rem; max-width: 15rem; transition: opacity .35s ease; }
+.js .gallery { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.js .gallery::-webkit-scrollbar { display: none; }
+.js .gallery li:not(.is-current) .phone { transform: scale(.84); }
+.js .gallery li:not(.is-current) figcaption { opacity: .4; }
+.js .gallery .is-current .phone { transform-origin: 50% 50%; }
+.js .gallery .is-current ~ li .phone { transform-origin: 0 50%; }
+.car-nav { display: flex; align-items: center; justify-content: center; gap: .75rem; margin-top: .5rem; }
+.car-nav[hidden] { display: none; }
+.car-btn { flex: none; width: 3.25rem; height: 3.25rem; display: grid; place-items: center; padding: 0; color: var(--ink); background: var(--white);
+  border: var(--stroke); border-radius: 50%; box-shadow: var(--lift); cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.car-btn svg { width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.car-btn:hover:not(:disabled) { background: var(--gold); }
+.car-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.car-btn:disabled { opacity: .35; cursor: default; }
+.dots { display: flex; justify-content: center; gap: .4rem; }
+.dots button { position: relative; flex: none; width: .75rem; height: .75rem; padding: 0; background: var(--white); border: 2px solid var(--ink); border-radius: 999px;
+  cursor: pointer; transition: width .25s ease, background-color .25s ease; }
+.dots button::after { content: ""; position: absolute; inset: -10px -3px; }
+.dots button[aria-current="true"] { width: 1.75rem; background: var(--green); }
 .swipe { margin-top: .25rem; text-align: center; }
-@media (min-width: 64rem) { .swipe { display: none; } }
+.js + .swipe { display: none; }
 
 /* for the carer */
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
@@ -177,6 +200,7 @@ p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .bubble, .b-hello svg, .spark { animation: none; }
+  .gallery .phone, .gallery figcaption, .dots button, .car-btn { transition: none; }
   .btn { transition: none; }
 }
 </style>
@@ -215,7 +239,7 @@ p { margin: 0; }
         <svg class="spark s3" aria-hidden="true"><use href="#spark"/></svg>
         <span class="bubble b-say">Powiedz, jak jest „cześć”</span>
         <span class="bubble b-hello"><svg aria-hidden="true"><use href="#mic"/></svg>Hello!</span>
-        <div class="phone"><img src="assets/shot-word.webp" width="600" height="1200" alt="Ekran Frazo: „Powiedz po angielsku”, obrazek machającej ręki, słowo „cześć” i otwarty mikrofon z napisem „Mów!”"></div>
+        <div class="phone"><img src="assets/shot-word.webp" width="600" height="1244" alt="Ekran Frazo: „Powiedz po angielsku”, obrazek machającej ręki, słowo „cześć” i otwarty mikrofon z napisem „Mów!”"></div>
         <img class="owl" src="assets/owl.svg" alt="" width="116" height="112">
       </div>
     </div>
@@ -243,14 +267,24 @@ p { margin: 0; }
         <p class="eyebrow">Zrzuty ekranu</p>
         <h2>Tak wygląda Frazo</h2>
       </div>
-      <ul class="gallery">
-        <li><figure><div class="phone"><img src="assets/shot-sentence.webp" width="600" height="1200" loading="lazy" alt="Lekcja zdań: kafelki „Can you”, „zrobić”, „ciasto” i zdanie „Can you make a cake?” z polskim „Czy możesz zrobić ciasto?”"></div><figcaption>Ze słów robią się zdania.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-conversation.webp" width="600" height="1200" loading="lazy" alt="Rozmowa w ogrodzie: ogrodnik mówi „Oh! That roof is high.”, pod spodem polskie tłumaczenie"></div><figcaption>Krótkie rozmowy w scenkach.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-tree.webp" width="600" height="1200" loading="lazy" alt="Ekran Drzewo: postać dziecka w koronie na gałęzi, napis „Dziś!”, przycisk „Rozpocznij”"></div><figcaption>Własna postać wspina się po drzewie.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-treehouse.webp" width="600" height="1200" loading="lazy" alt="Domek naklejek na drzewie: po każdej skończonej lekcji dziecko wybiera naklejkę"></div><figcaption>Po każdej lekcji nowa naklejka w domku.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-egg.webp" width="600" height="1200" loading="lazy" alt="Ekran „Pełny dzień!”: z jajka wykluł się towarzysz Nutka"></div><figcaption>Pełny dzień to jajko i nowy towarzysz.</figcaption></figure></li>
-        <li><figure><div class="phone"><img src="assets/shot-progress.webp" width="600" height="1200" loading="lazy" alt="Ekran „Postęp”: Powiedziane po angielsku: 5 słów, frekwencja w tygodniu"></div><figcaption>Postęp każdego dziecka w jednym miejscu.</figcaption></figure></li>
+      <div class="carousel">
+      <ul class="gallery" tabindex="0" aria-label="Zrzuty ekranu, przewijane w bok">
+        <li><figure><div class="phone"><img src="assets/shot-sentence.webp" width="600" height="1244" loading="lazy" alt="Lekcja zdań: kafelki „Can you”, „zrobić”, „ciasto” i zdanie „Can you make a cake?” z polskim „Czy możesz zrobić ciasto?”"></div><figcaption>Ze słów robią się zdania.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-conversation.webp" width="600" height="1244" loading="lazy" alt="Rozmowa w ogrodzie: ogrodnik mówi „Oh! That roof is high.”, pod spodem polskie tłumaczenie"></div><figcaption>Krótkie rozmowy w scenkach.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-tree.webp" width="600" height="1244" loading="lazy" alt="Ekran Drzewo: postać dziecka w koronie na gałęzi, napis „Dziś!”, przycisk „Rozpocznij”"></div><figcaption>Własna postać wspina się po drzewie.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-treehouse.webp" width="600" height="1244" loading="lazy" alt="Domek naklejek na drzewie: po każdej skończonej lekcji dziecko wybiera naklejkę"></div><figcaption>Po każdej lekcji nowa naklejka w domku.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-stickers.webp" width="600" height="1244" loading="lazy" alt="Pełny domek naklejek w krainie Lunapark: naklejki z gwiazdkami i znaczkiem dźwięku, przyjaciele na gałęzi, postać dziecka w okienku domku"></div><figcaption>W Lunaparku naklejki mówią swoje nazwy po angielsku.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-egg.webp" width="600" height="1244" loading="lazy" alt="Ekran „Pełny dzień!”: z jajka wykluł się towarzysz Nutka"></div><figcaption>Pełny dzień to jajko i nowy towarzysz.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-companion.webp" width="600" height="1244" loading="lazy" alt="Karta przyjaciela Lamka: etap 1 z 3, „Gdy urośnie, będzie znać więcej słów”, „Powie słowa, które poznasz w lekcjach”"></div><figcaption>Przyjaciel rośnie i powie słowa poznane w lekcjach.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-map.webp" width="600" height="1244" loading="lazy" alt="Mapa „Mój Świat”: Kraina 1 Las, kółka kolejnych kroków i znacznik „Tu jesteś”"></div><figcaption>Mapa pokazuje drogę przez krainy.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-progress.webp" width="600" height="1244" loading="lazy" alt="Ekran „Postęp”: Powiedziane po angielsku: 5 słów, frekwencja w tygodniu"></div><figcaption>Postęp każdego dziecka w jednym miejscu.</figcaption></figure></li>
       </ul>
+      <div class="car-nav" hidden>
+        <button type="button" class="car-btn" data-step="-1" aria-label="Poprzedni zrzut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="dots" role="group" aria-label="Wybierz zrzut ekranu"></div>
+        <button type="button" class="car-btn" data-step="1" aria-label="Następny zrzut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      </div>
       <p class="small swipe">Przesuń w bok, żeby zobaczyć więcej.</p>
     </div>
   </section>
@@ -312,5 +346,55 @@ p { margin: 0; }
     <p class="small">Ta strona nie używa ciasteczek ani narzędzi analitycznych.</p>
   </div>
 </footer>
+<script>
+/* Gallery carousel (first-upload 09, founder 2026-12-10 "fajniejszy swiper"). Inline, no other host (Q7). */
+(function () {
+  var root = document.querySelector(".carousel");
+  if (!root) return;
+  var track = root.querySelector(".gallery"), slides = [].slice.call(track.children);
+  var nav = root.querySelector(".car-nav"), box = nav.querySelector(".dots");
+  var prev = nav.querySelector('[data-step="-1"]'), next = nav.querySelector('[data-step="1"]');
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var current = -1, queued = false;
+  var dots = slides.map(function (li, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", "Zrzut " + (i + 1) + " z " + slides.length);
+    b.addEventListener("click", function () { go(i); });
+    box.appendChild(b);
+    return b;
+  });
+  function go(i) {
+    var li = slides[Math.max(0, Math.min(slides.length - 1, i))];
+    track.scrollTo({ left: li.offsetLeft - (track.clientWidth - li.offsetWidth) / 2, behavior: still.matches ? "auto" : "smooth" });
+  }
+  function mark() {
+    queued = false;
+    var mid = track.scrollLeft + track.clientWidth / 2, best = 0, gap = Infinity;
+    slides.forEach(function (li, i) {
+      var d = Math.abs(li.offsetLeft + li.offsetWidth / 2 - mid);
+      if (d < gap) { gap = d; best = i; }
+    });
+    if (best === current) return;
+    current = best;
+    slides.forEach(function (li, i) { li.classList.toggle("is-current", i === best); });
+    dots.forEach(function (b, i) { if (i === best) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+    prev.disabled = best === 0;
+    next.disabled = best === slides.length - 1;
+  }
+  track.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+  window.addEventListener("resize", function () { current = -1; mark(); });
+  prev.addEventListener("click", function () { go(current - 1); });
+  next.addEventListener("click", function () { go(current + 1); });
+  track.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    go(current + (e.key === "ArrowRight" ? 1 : -1));
+  });
+  root.classList.add("js");
+  nav.hidden = false;
+  mark();
+})();
+</script>
 </body>
 </html>

@@ -2,30 +2,313 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frazo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frazo: angielski dla dzieci</title>
+<!-- Every sentence has a source row in D:/src/.scratch/closed-test/store/site.md (first-upload 09, spec "Frazo site").
+     Assets come from .scratch/closed-test/store/graphics/make_site_assets.py. No request to any other host (Q7). -->
+<meta name="description" content="Angielski na głos dla dzieci 6–8 lat. Sowa Frazo pyta po polsku, dziecko odpowiada po angielsku, a telefon rozpoznaje mowę bez internetu. Bez reklam, bez konta, bez karty.">
+<meta name="theme-color" content="#FFF0D0">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:url" content="https://frazo-app.github.io/">
+<meta property="og:title" content="Frazo: Dziecko mówi po angielsku. Sowa słucha.">
+<meta property="og:description" content="Angielski na głos dla dzieci 6–8 lat. Sowa Frazo pyta po polsku, dziecko odpowiada po angielsku, a telefon rozpoznaje mowę bez internetu. Bez reklam, bez konta, bez karty.">
+<meta property="og:image" content="https://frazo-app.github.io/assets/og.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="Sowa Frazo na zielonym wzgórzu, dymki „Powiedz: hello” i „Hello!”">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <style>
-  :root { --bg: #f6f8f1; --fg: #1f2a1c; --muted: #55624f; --accent: #3f8f3a; --accent-fg: #ffffff; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #141a12; --fg: #e9eee5; --muted: #a9b5a3; --accent: #6cc164; --accent-fg: #0d140b; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.5 system-ui, sans-serif; }
-  main { max-width: 32rem; margin: 0 auto; padding: 3rem 16px; }
-  h1 { font-size: 2.2rem; margin: 0 0 .25rem; }
-  p { margin: 0 0 1rem; }
-  .lead { color: var(--muted); }
-  a.button { display: inline-block; margin-top: .5rem; padding: .8rem 1.4rem; border-radius: 1rem;
-             background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+/* Layout: the app's playroom. The phone stands on the icon's green hill, the owl beside it; below, chunky cards
+   with navy strokes and an offset shadow, as in ChunkyCard. One cream theme, like the app (spec Q6). */
+:root {
+  --cream: #FFF0D0;        /* ChunkyPalette.CreamBg */
+  --cream-deep: #FFE9C2;   /* Amber.Soft */
+  --ink: #1E2A4A;          /* NavyStroke */
+  --ink-soft: #5C4D42;     /* InkSoft */
+  --green: #58CC02;        /* Green.Main */
+  --green-soft: #D7FFB8;   /* Green.Soft */
+  --blue: #1CB0F6;         /* Blue.Main */
+  --blue-soft: #CCF2FF;    /* Blue.Soft */
+  --gold: #FFD700;
+  --white: #FFFFFF;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --stroke: 3px solid var(--ink);
+  --lift: 0 5px 0 var(--ink);
+  color-scheme: light;
+}
+@font-face { font-family: "Nunito"; src: url("assets/nunito-400.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("assets/nunito-700.woff") format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("assets/nunito-800.woff") format("woff"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("assets/fraunces-600.woff") format("woff"); font-weight: 600; font-display: swap; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 400 1.0625rem/1.6 var(--body); overflow-x: clip; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 8px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(1.7rem, 4.5vw, 2.4rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; }
+.wrap { max-width: 68rem; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.section { padding-block: clamp(3rem, 8vw, 5rem); }
+.section-head { display: grid; gap: .6rem; margin-bottom: 2rem; max-width: 40rem; }
+.eyebrow { font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.small { font-size: .95rem; color: var(--ink-soft); }
+.mail { font-weight: 700; color: var(--ink); user-select: all; overflow-wrap: anywhere; }
+
+/* buttons and pills: PillowButton (green fill, navy label, navy stroke, pressed by 3px) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.25rem; padding: .7rem 1.5rem;
+  background: var(--green); color: var(--ink); border: var(--stroke); border-radius: 16px; box-shadow: var(--lift);
+  font: 800 1rem/1.2 var(--body); letter-spacing: .05em; text-transform: uppercase; text-decoration: none; transition: transform .08s, box-shadow .08s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 0 var(--ink); }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.pill { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .9rem; border: 2px solid var(--ink); border-radius: 999px;
+  background: transparent; border-style: dashed; font-weight: 800; font-size: .9rem; }
+.pill svg { width: 1.1rem; height: 1.1rem; }
+
+/* test bar */
+.testbar { background: var(--ink); color: var(--cream); font-weight: 700; font-size: .95rem; }
+.testbar .wrap { display: flex; flex-wrap: wrap; gap: .25rem .75rem; justify-content: center; padding-block: .55rem; text-align: center; }
+.testbar a { color: var(--green); font-weight: 800; text-underline-offset: 3px; }
+
+/* header */
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; font: 600 1.6rem/1 var(--display); }
+.brand img { width: 2.6rem; height: auto; }
+.top nav { display: flex; gap: 1.25rem; font-weight: 700; }
+.top nav a { text-decoration: none; }
+.top nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 40rem) { .top nav { display: none; } }
+
+/* hero */
+.hero { position: relative; overflow: clip; padding-top: clamp(1rem, 4vw, 2.5rem); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 2rem; align-items: center; }
+.hero-text { display: grid; gap: 1.25rem; padding-bottom: 6rem; }
+.hero h1 { font-size: clamp(2.5rem, 7vw, 4.4rem); }
+.hero .lead { font-size: clamp(1.1rem, 2.4vw, 1.3rem); max-width: 34rem; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.1rem; }
+.stage { position: relative; display: grid; justify-items: center; padding-top: 1rem; min-height: 32rem; }
+.phone { position: relative; z-index: 1; width: min(17.5rem, 66vw); padding: .5rem; background: var(--ink); border-radius: 2.2rem; box-shadow: 0 0 0 3px var(--ink); }
+.phone img { width: 100%; height: auto; aspect-ratio: 1 / 2; object-fit: cover; border-radius: 1.75rem; background: var(--cream); }
+.bubble { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: .45rem; padding: .6rem 1.05rem;
+  border: var(--stroke); border-radius: 18px; box-shadow: var(--lift); font: 800 clamp(1.05rem, 3.6vw, 1.4rem)/1.1 var(--body);
+  animation: pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+.bubble::after { content: ""; position: absolute; bottom: -12px; width: 18px; height: 18px; background: inherit;
+  border-right: var(--stroke); border-bottom: var(--stroke); transform: rotate(45deg); }
+.b-say { top: 9%; left: 0; background: var(--white); animation-delay: .25s; }
+.b-say::after { left: 26px; }
+.b-hello { top: 38%; right: 0; background: var(--green-soft); animation-delay: 1.1s; }
+.b-hello::after { right: 26px; }
+.b-hello svg { width: 1.3em; height: 1.3em; animation: pulse 1.8s ease-in-out 1.8s infinite; }
+@keyframes pop { from { transform: scale(.82); } to { transform: scale(1); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.owl { position: absolute; z-index: 3; left: 0; bottom: 3.2rem; width: clamp(5.5rem, 16vw, 8.5rem); }
+.spark { position: absolute; z-index: 2; width: 1.6rem; height: 1.6rem; animation: twinkle 3.2s ease-in-out infinite; }
+.s1 { top: 2%; right: 18%; } .s2 { top: 62%; left: 8%; width: 1.1rem; animation-delay: 1s; } .s3 { top: 70%; right: 6%; animation-delay: 2s; }
+@keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(.7) rotate(20deg); } }
+.hill { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; width: 100%; height: 7.5rem; }
+@media (max-width: 52rem) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+  .hero-text { padding-bottom: 0; }
+  .stage { min-height: 0; padding-bottom: 4.5rem; }
+  .hill { height: 5.5rem; }
+}
+
+/* steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.card { background: var(--white); border: var(--stroke); border-radius: 22px; box-shadow: var(--lift); padding: 1.4rem; display: grid; gap: .6rem; align-content: start; min-width: 0; }
+.num { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border: var(--stroke); border-radius: 50%; font: 800 1.15rem/1 var(--body); }
+.steps li:nth-child(1) .num { background: var(--gold); }
+.steps li:nth-child(2) .num { background: var(--blue-soft); }
+.steps li:nth-child(3) .num { background: var(--green-soft); }
+.after-steps { margin-top: 1.5rem; font-weight: 700; }
+@media (max-width: 52rem) { .steps { grid-template-columns: minmax(0, 1fr); } }
+
+/* gallery */
+.band { background: var(--cream-deep); border-block: var(--stroke); }
+.gallery { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13rem, 1fr); gap: 1.5rem; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: .5rem .25rem 1.25rem; margin: 0; list-style: none; }
+.gallery li { scroll-snap-align: center; display: grid; gap: .9rem; justify-items: center; text-align: center; min-width: 0; }
+.gallery .phone { width: min(14rem, 62vw); }
+.gallery figcaption { font-weight: 800; font-size: 1.02rem; max-width: 15rem; }
+.gallery figure { margin: 0; display: grid; gap: .9rem; justify-items: center; }
+.swipe { margin-top: .25rem; text-align: center; }
+@media (min-width: 64rem) { .swipe { display: none; } }
+
+/* for the carer */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.icon { width: 3rem; height: 3rem; display: grid; place-items: center; border: var(--stroke); border-radius: 14px; }
+.icon svg { width: 1.6rem; height: 1.6rem; }
+.i-green { background: var(--green-soft); } .i-blue { background: var(--blue-soft); } .i-gold { background: var(--gold); } .i-cream { background: var(--cream-deep); }
+.note { margin-top: 1.5rem; }
+@media (max-width: 40rem) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* join the test */
+.join { background: var(--green-soft); border: var(--stroke); border-radius: 28px; box-shadow: 0 7px 0 var(--ink); padding: clamp(1.5rem, 5vw, 3rem);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 2rem; align-items: center; }
+.join-text { display: grid; gap: .8rem; max-width: 38rem; }
+.join img { width: clamp(6rem, 14vw, 9rem); }
+@media (max-width: 40rem) { .join { grid-template-columns: minmax(0, 1fr); } .join img { display: none; } }
+
+/* FAQ */
+.faq { display: grid; gap: .9rem; max-width: 46rem; }
+.faq details { background: var(--white); border: var(--stroke); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); }
+.faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1rem 1.2rem; font-weight: 800; font-size: 1.08rem; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; font-weight: 800; }
+.faq details[open] summary::after { content: "–"; background: var(--gold); }
+.faq details p { padding: 0 1.2rem 1.1rem; max-width: 62ch; }
+
+/* footer */
+.foot { background: var(--ink); color: var(--cream); }
+.foot .wrap { display: grid; gap: .6rem; padding-block: 2.5rem; }
+.foot .row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.foot a { color: var(--cream); font-weight: 700; text-underline-offset: 3px; }
+.foot img { width: 2.4rem; }
+.foot .mail { color: var(--cream); }
+.foot .small { color: var(--cream-deep); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .bubble, .b-hello svg, .spark { animation: none; }
+  .btn { transition: none; }
+}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="spark" viewBox="26 32 10 10"><path d="M31,32.5 L32.35,35.65 L35.5,37 L32.35,38.35 L31,41.5 L29.65,38.35 L26.5,37 L29.65,35.65 Z" fill="#FFD700" stroke="#1E2A4A" stroke-width=".8" stroke-linejoin="round"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="#1E2A4A"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="#1E2A4A" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="testbar"><div class="wrap"><span>Frazo jest teraz w testach. Chcesz pomóc?</span> <a href="#testuj">Chcę testować →</a></div></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/owl.svg" alt="" width="58" height="56">Frazo</a>
+    <nav aria-label="Na tej stronie"><a href="#lekcja">Jak to działa</a><a href="#galeria">Zrzuty ekranu</a><a href="#pytania">Pytania</a></nav>
+  </div>
+</header>
+
 <main>
-  <h1>Frazo</h1>
-  <p class="lead">Angielskie słówka dla dzieci, mówione na głos.</p>
-  <p>Masz link z Zadaniem od nauczyciela, a Frazo nie otworzyło się samo? Zainstaluj aplikację z Google Play
-     i otwórz link jeszcze raz.</p>
-  <a class="button" href="https://play.google.com/store/apps/details?id=com.tomsoftix.english">Frazo w Google Play</a>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-text">
+        <p class="eyebrow">Angielski na głos dla dzieci 6–8 lat</p>
+        <h1>Dziecko mówi po angielsku. Sowa słucha.</h1>
+        <p class="lead">Sowa Frazo pyta po polsku, dziecko odpowiada po angielsku, a telefon rozpoznaje mowę bez internetu. Bez reklam, bez konta, bez karty.</p>
+        <div class="cta">
+          <a class="btn" href="mailto:kontakt.frazo@gmail.com?subject=Chc%C4%99%20testowa%C4%87%20Frazo&amp;body=M%C3%B3j%20adres%20Google%20(ten%20z%20Google%20Play)%3A%20">Chcę testować</a>
+          <span class="pill">Wkrótce w Google Play</span>
+        </div>
+        <p class="small">Napisz, jakiego adresu Google używasz w Google Play. Dopiszę Cię do listy testerów i odeślę link. Adres: <span class="mail">kontakt.frazo@gmail.com</span></p>
+      </div>
+      <div class="stage">
+        <svg class="spark s1" aria-hidden="true"><use href="#spark"/></svg>
+        <svg class="spark s2" aria-hidden="true"><use href="#spark"/></svg>
+        <svg class="spark s3" aria-hidden="true"><use href="#spark"/></svg>
+        <span class="bubble b-say">Powiedz: hello</span>
+        <span class="bubble b-hello"><svg aria-hidden="true"><use href="#mic"/></svg>Hello!</span>
+        <div class="phone"><img src="assets/shot-word.webp" width="600" height="1200" alt="Ekran Frazo: „Powiedz po angielsku”, obrazek machającej ręki, słowo „cześć” i otwarty mikrofon z napisem „Mów!”"></div>
+        <img class="owl" src="assets/owl.svg" alt="" width="116" height="112">
+      </div>
+    </div>
+    <svg class="hill" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M-20,130 L-20,70 Q720,-40 1460,70 L1460,130 Z" fill="#58CC02" stroke="#1E2A4A" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+  </section>
+
+  <section class="section" id="lekcja">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Jak to działa</p>
+        <h2>Krótka lekcja, mówiona na głos</h2>
+      </div>
+      <ol class="steps">
+        <li class="card"><span class="num">1</span><h3>Sowa pyta po polsku</h3><p>Pytanie słychać na głos, na przykład: Powiedz, jak jest „kot”.</p></li>
+        <li class="card"><span class="num">2</span><h3>Dziecko mówi po angielsku</h3><p>Odpowiada do telefonu. Gdy coś nie wychodzi, sowa podpowiada początek odpowiedzi.</p></li>
+        <li class="card"><span class="num">3</span><h3>Frazo pilnuje powtórek</h3><p>Aplikacja sama wraca do słów, które trzeba powtórzyć. Najpierw powtórki, potem nowe słowa.</p></li>
+      </ol>
+      <p class="after-steps">Najpierw słowa, potem zwroty, zdania i krótkie rozmowy.</p>
+    </div>
+  </section>
+
+  <section class="section band" id="galeria">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Zrzuty ekranu</p>
+        <h2>Tak wygląda Frazo</h2>
+      </div>
+      <ul class="gallery">
+        <li><figure><div class="phone"><img src="assets/shot-word.webp" width="600" height="1200" loading="lazy" alt="Pytanie o słowo: obrazek machającej ręki, „cześć” i mikrofon „Mów!”"></div><figcaption>Sowa pyta po polsku, dziecko mówi po angielsku.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-conversation.webp" width="600" height="1200" loading="lazy" alt="Rozmowa w ogrodzie: ogrodnik mówi „Oh! That roof is high.”, pod spodem polskie tłumaczenie"></div><figcaption>Od słów do zdań i krótkich rozmów.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-egg.webp" width="600" height="1200" loading="lazy" alt="Ekran „Pełny dzień!”: z jajka wykluł się towarzysz Nutka"></div><figcaption>Pełny dzień to jajko i nowy towarzysz.</figcaption></figure></li>
+        <li><figure><div class="phone"><img src="assets/shot-progress.webp" width="600" height="1200" loading="lazy" alt="Ekran „Postęp”: Powiedziane po angielsku: 5 słów, frekwencja w tygodniu"></div><figcaption>Postęp każdego dziecka w jednym miejscu.</figcaption></figure></li>
+      </ul>
+      <p class="small swipe">Przesuń w bok, żeby zobaczyć więcej.</p>
+    </div>
+  </section>
+
+  <section class="section" id="opiekun">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Dla opiekuna</p>
+        <h2>Spokojnie, bez reklam i bez konta</h2>
+      </div>
+      <div class="grid2">
+        <div class="card"><span class="icon i-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" fill="none" stroke="#1E2A4A" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#1E2A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>Bez reklam, bez konta, bez karty</h3><p>Nie ma reklam, logowania ani płatności. Aplikacja sama niczego nie wysyła.</p></div>
+        <div class="card"><span class="icon i-blue"><svg aria-hidden="true"><use href="#mic"/></svg></span><h3>Głos zostaje w telefonie</h3><p>Mowę rozpoznaje sam telefon, bez internetu. Głos nie jest nagrywany ani wysyłany.</p></div>
+        <div class="card"><span class="icon i-gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="none" stroke="#1E2A4A" stroke-width="2.2"/><circle cx="16.5" cy="9.5" r="2.6" fill="none" stroke="#1E2A4A" stroke-width="2.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M14.5 14.6c2.6-.4 5 .9 5.8 4.4" fill="none" stroke="#1E2A4A" stroke-width="2.2" stroke-linecap="round"/></svg></span><h3>Kilka osób na jednym telefonie</h3><p>Każda osoba ma swój postęp. Ustawienia i zmianę profilu możesz zabezpieczyć PIN-em.</p></div>
+        <div class="card"><span class="icon i-cream"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V5M16 20v-7M2.5 20.5h19" fill="none" stroke="#1E2A4A" stroke-width="2.4" stroke-linecap="round"/></svg></span><h3>Postęp i podsumowanie</h3><p>Widzisz postęp każdego profilu i możesz wysłać krótkie podsumowanie, na przykład nauczycielowi.</p></div>
+      </div>
+      <p class="note small">Postęp jest na telefonie. Jeśli masz włączoną kopię zapasową Google, wraca na nowym telefonie.</p>
+    </div>
+  </section>
+
+  <section class="section" id="testuj">
+    <div class="wrap">
+      <div class="join">
+        <div class="join-text">
+          <h2>Pomóż przetestować Frazo</h2>
+          <p>Frazo jest teraz w testach w Google Play. Testerów dopisuję ręcznie: napisz, jakiego adresu Google używasz w Google Play, a odeślę link do pobrania.</p>
+          <div class="cta"><a class="btn" href="mailto:kontakt.frazo@gmail.com?subject=Chc%C4%99%20testowa%C4%87%20Frazo&amp;body=M%C3%B3j%20adres%20Google%20(ten%20z%20Google%20Play)%3A%20">Chcę testować</a></div>
+          <p class="small">Adres służy tylko do dopisania Cię do listy testerów. Możesz też napisać sam(a): <span class="mail">kontakt.frazo@gmail.com</span></p>
+        </div>
+        <img src="assets/owl.svg" alt="" width="116" height="112">
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pytania">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Pytania</p>
+        <h2>Pytania i odpowiedzi</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Dla jakiego wieku jest Frazo?</summary><p>Dla dzieci w wieku 6–8 lat (klasy 1–2). Dorośli, którzy zaczynają od zera, też mogą się uczyć: przy starcie wybierz „Uczę się sam(a)”.</p></details>
+        <details><summary>Czy dziecko musi umieć czytać?</summary><p>Do słówek nie: sowa czyta pytania na głos. Przyciski i pierwsze ustawienia są napisane, więc na początku warto usiąść obok. Krótkie rozmowy wymagają czytania, dlatego włączasz je przełącznikiem „Umie czytać” w profilu dziecka.</p></details>
+        <details><summary>Czy potrzebny jest internet?</summary><p>Nie. Frazo działa bez internetu, a mowę rozpoznaje sam telefon. Internet jest potrzebny tylko do pobrania aplikacji z Google Play.</p></details>
+        <details><summary>Czy aplikacja nagrywa głos dziecka?</summary><p>Nie. Dźwięk z mikrofonu jest tylko w pamięci telefonu, najwyżej przez kilkanaście sekund. Nie jest zapisywany do pliku ani wysyłany. Szczegóły są w <a href="privacy/">polityce prywatności</a>.</p></details>
+        <details><summary>Ile kosztuje?</summary><p>Nic. W aplikacji nie ma reklam ani płatności i nie trzeba podawać karty.</p></details>
+        <details><summary>A jeśli dziecko nie może albo nie chce mówić?</summary><p>Opiekun może włączyć Tryb bez mówienia w profilu dziecka. Frazo uczy mówienia, więc to wyjątek: bez mikrofonu można ćwiczyć po cichu, ale wtedy aplikacja nie sprawdza wymowy.</p></details>
+        <details><summary>Na jakich telefonach działa?</summary><p>Na telefonach z Androidem 8.0 lub nowszym; na tabletach też działa. Nie ma wersji na iPhone'a.</p></details>
+        <details><summary>Dostałem link z Zadaniem od nauczyciela. Co dalej?</summary><p>Link otwiera Zadanie w aplikacji Frazo na telefonie dziecka, a opiekun je przyjmuje. Jeśli Frazo nie otworzyło się samo, zainstaluj aplikację i otwórz link jeszcze raz.</p></details>
+        <details><summary>Co znaczy „wersja testowa”?</summary><p>Frazo ma teraz około 500 pierwszych kroków programu. Potem działają powtórki, a kolejne lekcje są w przygotowaniu. Uwagi wyślesz z aplikacji („Wyślij opinię” w ustawieniach) albo na adres <span class="mail">kontakt.frazo@gmail.com</span>.</p></details>
+      </div>
+    </div>
+  </section>
 </main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="row"><img src="assets/owl.svg" alt="" width="58" height="56"><span>Frazo tworzy Wojciech Tomaszewski</span><span aria-hidden="true">·</span><span class="mail">kontakt.frazo@gmail.com</span><span aria-hidden="true">·</span><a href="privacy/">Polityka prywatności</a></div>
+    <p class="small">Ta strona nie używa ciasteczek ani narzędzi analitycznych.</p>
+  </div>
+</footer>
 </body>
 </html>

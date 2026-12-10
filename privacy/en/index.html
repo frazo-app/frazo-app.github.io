@@ -7,20 +7,25 @@
 <!-- A sentence-by-sentence translation of privacy/index.html (Polish). Source with the file:line evidence:
      D:/src/.scratch/closed-test/store/privacy-policy.md (closed-test 09). The Polish text prevails. -->
 <style>
-  :root { --bg: #f6f8f1; --fg: #1f2a1c; --muted: #55624f; --accent: #3f8f3a; --rule: #d9e0d2; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #141a12; --fg: #e9eee5; --muted: #a9b5a3; --accent: #6cc164; --rule: #2c3628; }
-  }
+  /* Same look as the home page (first-upload 09, spec "Frazo site" Q6): the app's cream, navy and fonts. */
+  :root { --cream: #FFF0D0; --ink: #1E2A4A; --ink-soft: #5C4D42; --green: #58CC02; --white: #FFFFFF; color-scheme: light; }
+  @font-face { font-family: "Nunito"; src: url("../../assets/nunito-400.woff") format("woff"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Nunito"; src: url("../../assets/nunito-800.woff") format("woff"); font-weight: 800; font-display: swap; }
+  @font-face { font-family: "Fraunces"; src: url("../../assets/fraunces-600.woff") format("woff"); font-weight: 600; font-display: swap; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, sans-serif; }
-  main { max-width: 40rem; margin: 0 auto; padding: 2.5rem 16px 4rem; }
-  h1 { font-size: 1.8rem; line-height: 1.25; margin: 0 0 .25rem; }
-  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; padding-bottom: .25rem; border-bottom: 1px solid var(--rule); }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 400 17px/1.65 "Nunito", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 42rem; margin: 2rem auto 4rem; padding: 2rem max(16px, env(safe-area-inset-right, 0px)) 2.5rem max(16px, env(safe-area-inset-left, 0px));
+         background: var(--white); border: 3px solid var(--ink); border-radius: 24px; box-shadow: 0 6px 0 var(--ink); }
+  @media (max-width: 46rem) { main { margin: 0; border: 0; border-radius: 0; box-shadow: none; } }
+  h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 600; text-wrap: balance; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .25rem; }
+  h2 { font-size: 1.25rem; margin: 2rem 0 .5rem; padding-bottom: .3rem; border-bottom: 3px solid var(--ink); }
   p, ul { margin: 0 0 .9rem; }
   ul { padding-left: 1.2rem; }
   li { margin-bottom: .35rem; }
-  a { color: var(--accent); }
-  .muted { color: var(--muted); }
+  a { color: var(--ink); font-weight: 800; text-underline-offset: 3px; text-decoration-color: var(--green); text-decoration-thickness: 2px; }
+  a:focus-visible { outline: 3px solid #1CB0F6; outline-offset: 2px; border-radius: 4px; }
+  .muted { color: var(--ink-soft); }
   code { font-size: .85em; overflow-wrap: anywhere; }
 </style>
 </head>

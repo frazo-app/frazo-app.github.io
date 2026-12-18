@@ -63,6 +63,9 @@ p { margin: 0; }
 .mail { font-weight: 700; color: var(--ink); user-select: all; overflow-wrap: anywhere; }
 .mail-link { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; text-underline-offset: 3px; }
 .small { overflow-wrap: anywhere; }
+p, .small, .addr { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.addr { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.copy { font: inherit; font-weight: 800; font-size: .85rem; padding: .15rem .7rem; border: 2px solid var(--ink); border-radius: 999px; background: var(--cream); color: var(--ink); cursor: pointer; }
 
 /* buttons and pills: PillowButton (green fill, navy label, navy stroke, pressed by 3px) */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.25rem; padding: .7rem 1.5rem;
@@ -275,7 +278,7 @@ p { margin: 0; }
           <a class="btn" href="https://play.google.com/apps/testing/com.tomsoftix.english">2. Zainstaluj Frazo</a>
           <span class="pill">Wkrótce w Google Play</span>
         </div>
-        <p class="small">Użyj tego samego adresu Gmail w grupie i w Sklepie Play, na telefonie z Androidem.<br>Nie działa? Napisz do nas: <a class="mail-link" href="mailto:kontakt.frazo@gmail.com?subject=Chc%C4%99%20testowa%C4%87%20Frazo&amp;body=M%C3%B3j%20adres%20Google%20(ten%20z%20Google%20Play)%3A%20">kontakt.frazo@gmail.com</a></p>
+        <p class="small">Użyj tego samego adresu Gmail w grupie i w Sklepie Play, na telefonie z Androidem.<br>Nie działa? Napisz do nas: <span class="addr">kontakt.frazo@gmail.com</span> <button type="button" class="copy" data-copy="kontakt.frazo@gmail.com">Kopiuj</button> <a class="mail-link" href="mailto:kontakt.frazo@gmail.com?subject=Chc%C4%99%20testowa%C4%87%20Frazo&amp;body=M%C3%B3j%20adres%20Google%20(ten%20z%20Google%20Play)%3A%20">Napisz</a></p>
       </div>
       <div class="stage">
         <svg class="spark s1" aria-hidden="true"><use href="#spark"/></svg>
@@ -405,7 +408,7 @@ p { margin: 0; }
           <p>Frazo jest teraz w testach w Google Play. Dołącz do grupy testerów tym samym adresem Gmail, którego używasz w Sklepie Play, a potem otwórz drugi przycisk na telefonie z Androidem, zaakceptuj zaproszenie i zainstaluj aplikację.</p>
           <div class="cta"><a class="btn" href="https://groups.google.com/g/frazo-testerzy">1. Dołącz do grupy testerów</a>
           <a class="btn" href="https://play.google.com/apps/testing/com.tomsoftix.english">2. Zainstaluj Frazo</a></div>
-          <p class="small">Link nie działa albo nie widzisz aplikacji? Podaj nam adres Google z Google Play, a dopiszemy Cię ręcznie:<br><a class="mail-link" href="mailto:kontakt.frazo@gmail.com?subject=Chc%C4%99%20testowa%C4%87%20Frazo&amp;body=M%C3%B3j%20adres%20Google%20(ten%20z%20Google%20Play)%3A%20">kontakt.frazo@gmail.com</a></p>
+          <p class="small">Link nie działa albo nie widzisz aplikacji? Podaj nam adres Google z Google Play, a dopiszemy Cię ręcznie:<br><span class="addr">kontakt.frazo@gmail.com</span> <button type="button" class="copy" data-copy="kontakt.frazo@gmail.com">Kopiuj</button> <a class="mail-link" href="mailto:kontakt.frazo@gmail.com?subject=Chc%C4%99%20testowa%C4%87%20Frazo&amp;body=M%C3%B3j%20adres%20Google%20(ten%20z%20Google%20Play)%3A%20">Napisz</a></p>
         </div>
         <img src="assets/owl.svg" alt="" width="116" height="112">
       </div>
@@ -488,6 +491,14 @@ p { margin: 0; }
   nav.hidden = false;
   mark();
 })();
+</script>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy');
+  if (!b) return;
+  var t = b.getAttribute('data-copy'), done = function () { var o = b.textContent; b.textContent = 'Skopiowano'; setTimeout(function () { b.textContent = o; }, 1800); };
+  try { navigator.clipboard.writeText(t).then(done, function () { window.prompt('Skopiuj adres:', t); }); } catch (x) { window.prompt('Skopiuj adres:', t); }
+});
 </script>
 </body>
 </html>

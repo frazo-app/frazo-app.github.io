@@ -8,6 +8,7 @@ Static site served by GitHub Pages at https://frazo-app.github.io.
 - `index.html`: the home page for carers (first-upload 09). Every sentence has a source row in the main repo's
   `.scratch/closed-test/store/site.md`; `assets/` is built by `.scratch/closed-test/store/graphics/make_site_assets.py`
   (owl from the icon vectors, the app's fonts, store shots). No analytics, no cookies, no request to another host.
+- `tworz/`: the Assignment page (teacher-module 05-07): a list from a photo + free AI, a pasted list or one field, every line checked in the browser (`validate.js`, data in `tworz/data/`); tests `node --test tworz/` (FRAZO_OUTER_REPO=<main repo> adds the parity with `scripts/agent/import_prompt_check.py`). Not under `/z`, which the app's App Link takes.
 - `z/`: the page a phone without Frazo sees for an Assignment link; it points to Google Play.
 - `.nojekyll`: without it Jekyll drops the `.well-known` folder.
 

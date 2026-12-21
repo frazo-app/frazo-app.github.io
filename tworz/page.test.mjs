@@ -144,3 +144,142 @@ test("the page at 360 and 1280 px: checked list, no horizontal scroll, labels, n
     server.close();
   }
 });
+
+// ---------------------------------------------------------------- teacher-module 06: due date, signature, link, QR, card
+
+const SEND_LIST = ["pencil - ołówek", "ruler - linijka", "rubber - gumka", "glue stick - klej w sztyfcie", "sharpener - temperówka",
+  "pencil case - piórnik", "I have a red pencil - Mam czerwony ołówek", "crayon - kredka", "scissors - nożyczki",
+  "notebook - zeszyt", "desk - ławka", "chair - krzesło"].join("\n");
+const PHONE_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36";
+
+async function page(b, origin, width, ua) {
+  await b.send("Network.enable");
+  await b.send("Page.enable");
+  if (ua) await b.send("Emulation.setUserAgentOverride", { userAgent: ua });
+  await b.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+  await b.send("Page.navigate", { url: `${origin}/tworz/` });
+  await wait(800);
+  await b.evaluate(`localStorage.clear()`);
+}
+
+async function paste(b, text) {
+  await b.evaluate(`(() => { const t = document.getElementById('paste-list'); t.value = ${JSON.stringify(text)}; t.form.requestSubmit(); })()`);
+  await b.evaluate(SETTLED);
+  await wait(200);
+}
+
+const SET = (id, value) => `(() => { const f = document.getElementById(${JSON.stringify(id)}); f.value = ${JSON.stringify(value)};
+  f.dispatchEvent(new Event('input', { bubbles: true })); })()`;
+const MAKE = `(async () => { document.getElementById('make-link').click(); await new Promise((r) => setTimeout(r, 300));
+  return [document.getElementById('send-out').hidden ? null : document.getElementById('link-text').value,
+    document.getElementById('send-error').textContent]; })()`;
+const CLICK = (id) => `document.getElementById(${JSON.stringify(id)}).click()`;
+
+test("06 at 360 px on a phone: date a week ahead, signature, link of the checked list, QR, card, Zmień, Otwórz we Frazo", { skip: !BROWSER && "no Chrome/Edge" }, async () => {
+  const { decode, defaultDue } = await import("./link.js");
+  const blocklist = JSON.parse(readFileSync(join(SITE, "tworz/data/blocklist.json"), "utf8"));
+  const server = await serve();
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const b = await browser();
+  try {
+    await page(b, origin, 360, PHONE_UA);
+    assert.equal(await b.evaluate(`document.getElementById('wysylka').hidden`), true, "no send step for an empty list");
+    await paste(b, SEND_LIST);
+    const items = await b.evaluate(`window.frazoDraft.items().map((x) => x.en)`);
+    assert.ok(items.length >= 10, `checked: ${items}`);
+    assert.equal(await b.evaluate(`document.getElementById('wysylka').hidden`), false);
+    assert.equal(await b.evaluate(`document.getElementById('due').value`), defaultDue());
+    assert.equal(await b.evaluate(`document.querySelector('[id^=child], [name*=child], [id*=dziecko]')`), null, "no child field");
+
+    // a blocklisted signature is refused, and the word is not echoed
+    const bad = blocklist.en.find((e) => !e.endsWith("*") && /^[a-z]+$/.test(e));
+    await b.evaluate(SET("signature", `Pani ${bad}`));
+    const [refusedLink, refusedMsg] = await b.evaluate(MAKE);
+    assert.equal(refusedLink, null);
+    assert.match(refusedMsg, /Niedozwolone słowo/);
+    assert.ok(!refusedMsg.toLowerCase().includes(bad), "the word is not echoed");
+    // too long
+    await b.evaluate(SET("signature", "x".repeat(61)));
+    assert.equal((await b.evaluate(MAKE))[0], null);
+
+    await b.evaluate(SET("signature", "Pani Ania"));
+    const [link, msg] = await b.evaluate(MAKE);
+    assert.ok(link, `no link: ${msg}`);
+    const got = decode(link, [...blocklist.en, ...blocklist.pl]);
+    assert.equal(got.signature, "Pani Ania");
+    assert.equal(got.due, defaultDue());
+    assert.equal(got.items.length, items.length);
+    assert.equal(await b.evaluate(`document.querySelectorAll('#pc-code svg path').length`), 1, "QR on the card");
+    assert.equal(await b.evaluate(`document.getElementById('qr-too-long').hidden`), true);
+    assert.equal(await b.evaluate(`document.getElementById('open-frazo').hidden`), false, "Otwórz we Frazo on a phone");
+    assert.equal(await b.evaluate(`document.getElementById('open-frazo').href`), link);
+    assert.equal(await b.evaluate(`document.querySelectorAll('#pc-list li').length`), items.length);
+    assert.match(await b.evaluate(`document.getElementById('print-card').innerText`), /Zeskanuj aparatem telefonu rodzica/);
+    assert.match(await b.evaluate(`document.getElementById('ph-pl').textContent`), /ołówek/);
+    assert.match(await b.evaluate(`document.body.innerText`), /Rodzic zobaczy Twoje imię i całą listę przed przyjęciem/);
+    const [sw, iw] = await b.evaluate(`[document.documentElement.scrollWidth, window.innerWidth]`);
+    assert.ok(sw <= iw, `360px: scrollWidth ${sw} > ${iw}`);
+    assert.equal(await b.evaluate(`/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/u.test(document.body.innerText)`), false);
+    if (process.env.FRAZO_SHOTS) {
+      const h = await b.evaluate(`document.documentElement.scrollHeight`);
+      await b.send("Emulation.setDeviceMetricsOverride", { width: 360, height: Math.min(h, 6000), deviceScaleFactor: 1, mobile: true });
+      await wait(300);
+      writeFileSync(join(process.env.FRAZO_SHOTS, "tworz-06-360.png"), Buffer.from((await b.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+      await b.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 900, deviceScaleFactor: 1, mobile: true });
+    }
+
+    // Zmień: a new date keeps the Assignment id; a new list after "nowe zadanie" gets a new one
+    const id = got.assignmentId;
+    await b.evaluate(CLICK("change"));
+    await b.evaluate(CLICK("change-same"));
+    await b.evaluate(SET("due", "2099-01-15"));
+    const [link2] = await b.evaluate(MAKE);
+    assert.equal(decode(link2).assignmentId, id, "same Assignment, new date");
+    assert.equal(decode(link2).due, "2099-01-15");
+    await b.evaluate(CLICK("change"));
+    await b.evaluate(CLICK("change-new"));
+    const [link3] = await b.evaluate(MAKE);
+    assert.notEqual(decode(link3).assignmentId, id, "a new Assignment");
+    // a list changed under a link on screen takes the link away
+    await paste(b, "window - okno");
+    assert.equal(await b.evaluate(`document.getElementById('send-out').hidden`), true, "stale link hidden");
+  } finally {
+    await b.close();
+    server.close();
+  }
+});
+
+test("06 on a computer: no Otwórz we Frazo; the card of 40 items prints on one A4 page, 12 items within A5", { skip: !BROWSER && "no Chrome/Edge" }, async () => {
+  const course = JSON.parse(readFileSync(join(SITE, "tworz/data/course.json"), "utf8"));
+  const words = course.items.filter((x) => x.k === "w" && x.en.length > 5).slice(0, 40).map((x) => `${x.en} - słowo po polsku ${x.id}`);
+  const server = await serve();
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const b = await browser();
+  try {
+    await page(b, origin, 1280);
+    for (const [n, pages] of [[12, 1], [40, 1]]) {
+      await b.evaluate(`localStorage.clear()`);
+      await b.send("Page.reload");
+      await wait(800);
+      await paste(b, words.slice(0, n).join("\n"));
+      assert.equal(await b.evaluate(`window.frazoDraft.items().length`), n);
+      await b.evaluate(SET("signature", "Sprawdzian w piątek"));
+      const [link, msg] = await b.evaluate(MAKE);
+      assert.ok(link, `no link: ${msg}`);
+      assert.equal(await b.evaluate(`document.getElementById('open-frazo').hidden`), true, "hidden on a computer");
+      await b.send("Emulation.setEmulatedMedia", { media: "print" });
+      const [cardH, visible] = await b.evaluate(`[document.getElementById('print-card').getBoundingClientRect().height,
+        [...document.body.querySelectorAll('.top, .foot, .intro, .layout, .send-grid')].filter((e) => e.offsetParent).length]`);
+      await b.send("Emulation.setEmulatedMedia", { media: "" });
+      assert.equal(visible, 0, "only the card prints");
+      if (n === 12) assert.ok(cardH <= (210 * 96) / 25.4, `12 items: card ${cardH}px is taller than A5`);
+      const pdf = Buffer.from((await b.send("Page.printToPDF", { paperWidth: 8.27, paperHeight: 11.69, preferCSSPageSize: true })).data, "base64");
+      const count = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+      assert.equal(count, pages, `${n} items: ${count} pages`);
+      if (process.env.FRAZO_SHOTS) writeFileSync(join(process.env.FRAZO_SHOTS, `tworz-06-card-${n}.pdf`), pdf);
+    }
+  } finally {
+    await b.close();
+    server.close();
+  }
+});

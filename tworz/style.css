@@ -1,0 +1,130 @@
+/* The Assignment page (teacher-module 05). Same playroom as the home page (frazo-site/index.html): cream, navy
+   strokes, chunky cards, the app's fonts from ../assets. Computer first (two columns), one column on a phone. */
+:root {
+  --cream: #FFF0D0;
+  --cream-deep: #FFE9C2;
+  --ink: #1E2A4A;
+  --ink-soft: #5C4D42;
+  --green: #58CC02;
+  --green-soft: #D7FFB8;
+  --green-ink: #2D6A00;
+  --amber-ink: #7A5200;
+  --red-soft: #FFDAD6;
+  --red-ink: #8A1515;
+  --blue: #1CB0F6;
+  --blue-soft: #CCF2FF;
+  --white: #FFFFFF;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --stroke: 3px solid var(--ink);
+  --lift: 0 5px 0 var(--ink);
+  color-scheme: light;
+}
+@font-face { font-family: "Nunito"; src: url("../assets/nunito-400.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("../assets/nunito-700.woff") format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("../assets/nunito-800.woff") format("woff"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("../assets/fraunces-600.woff") format("woff"); font-weight: 600; font-display: swap; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 400 1rem/1.5 var(--body); overflow-x: clip; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+h1, h2 { font-family: var(--display); font-weight: 600; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 2.8rem); }
+h2 { font-size: 1.35rem; }
+p { margin: 0; }
+.wrap { max-width: 76rem; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.small { font-size: .92rem; color: var(--ink-soft); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; z-index: 9; background: var(--white); padding: .5rem 1rem; border: var(--stroke); border-radius: 12px; }
+
+.top .wrap { display: flex; align-items: center; gap: .8rem; padding-block: 1rem; }
+.brand { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; color: inherit; font: 600 1.5rem/1 var(--display); }
+.brand img { width: 2.6rem; height: auto; }
+.tag { font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+
+.intro { display: grid; gap: .6rem; margin: .5rem 0 1.5rem; max-width: 46rem; }
+.lead { font-size: 1.1rem; }
+.notice { background: var(--red-soft); color: var(--red-ink); border: 2px solid var(--red-ink); border-radius: 14px; padding: .8rem 1rem; margin-bottom: 1rem; font-weight: 700; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; align-items: start; }
+.ways { display: grid; gap: 1.25rem; min-width: 0; }
+@media (max-width: 60rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.card { background: var(--white); border: var(--stroke); border-radius: 22px; box-shadow: var(--lift); padding: 1.25rem;
+  display: grid; gap: .8rem; align-content: start; min-width: 0; }
+.way-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.badge { font-weight: 800; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; background: var(--green-soft);
+  color: var(--green-ink); border: 2px solid var(--green-ink); border-radius: 999px; padding: .1rem .6rem; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.steps li { display: flex; gap: .7rem; align-items: center; }
+.steps li > span:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; min-width: 0; }
+.num { flex: none; width: 2rem; height: 2rem; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%;
+  font-weight: 800; background: var(--cream-deep); }
+
+label { font-weight: 700; font-size: .95rem; }
+textarea, input[type="text"] { width: 100%; font: 400 1rem/1.4 var(--body); color: var(--ink); background: var(--white);
+  border: 2px solid var(--ink); border-radius: 12px; padding: .55rem .7rem; min-width: 0; }
+textarea { resize: vertical; }
+textarea[readonly] { background: var(--cream); }
+.paste, .add { display: grid; gap: .5rem; }
+.field { display: grid; gap: .3rem; }
+.add { grid-template-columns: minmax(0, 1fr); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .6rem 1.3rem;
+  background: var(--green); color: var(--ink); border: var(--stroke); border-radius: 16px; box-shadow: var(--lift);
+  font: 800 .95rem/1.2 var(--body); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; justify-self: start; }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.btn-small { min-height: 2.6rem; padding: .45rem 1rem; font-size: .85rem; box-shadow: 0 3px 0 var(--ink); }
+.btn-quiet { background: var(--blue-soft); }
+.link-btn { background: none; border: 0; padding: .3rem 0; font: 700 .9rem/1.2 var(--body); color: var(--ink-soft);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.status { font-weight: 700; min-height: 1.4em; }
+.status:empty { min-height: 0; }
+
+.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.count { font-size: 1.05rem; }
+.count strong { font-size: 1.5rem; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .9rem; color: var(--ink-soft); }
+.legend .chip { margin-right: .4rem; }
+.chip { display: inline-block; white-space: nowrap; font-weight: 800; font-size: .8rem; border-radius: 999px; padding: .12rem .6rem;
+  border: 2px solid currentColor; }
+.chip-course { background: var(--green-soft); color: var(--green-ink); }
+.chip-own { background: var(--cream-deep); color: var(--amber-ink); }
+.chip-fix { background: var(--red-soft); color: var(--red-ink); }
+.chip-pending { background: var(--blue-soft); color: var(--ink); }
+.empty { color: var(--ink-soft); font-style: italic; }
+
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr) auto; gap: .4rem .6rem; align-items: center;
+  padding: .55rem .6rem; border: 2px solid var(--cream-deep); border-radius: 14px; }
+.row.is-fix { border-color: var(--red-soft); background: #FFF7F6; }
+.row.is-added { margin-left: 1.5rem; }
+.row input[type="text"] { padding: .35rem .5rem; border-width: 2px; border-color: transparent; background: transparent; }
+.row input[type="text"]:hover, .row input[type="text"]:focus { border-color: var(--ink); background: var(--white); }
+.row.is-fix input[type="text"] { border-color: var(--red-ink); background: var(--white); }
+.row input[disabled] { color: var(--ink-soft); font-style: italic; }
+.row .actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+.row .note { grid-column: 2 / -1; font-size: .88rem; }
+.row .why { color: var(--red-ink); font-weight: 700; }
+.row .from { color: var(--ink-soft); }
+.row .warn { color: var(--amber-ink); font-weight: 700; }
+.act { font: 800 .8rem/1.2 var(--body); border: 2px solid var(--ink); border-radius: 10px; background: var(--white); color: var(--ink);
+  padding: .35rem .6rem; cursor: pointer; min-height: 2.2rem; }
+.act-split { background: var(--green-soft); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 40rem) {
+  .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .row .chip { grid-column: 1; justify-self: start; }
+  .row .actions { grid-column: 2; grid-row: 1; }
+  .row input[type="text"] { grid-column: 1 / -1; }
+  .row .note { grid-column: 1 / -1; }
+  .row.is-added { margin-left: .75rem; }
+}
+
+.fix-box { display: grid; gap: .6rem; border-top: 2px dashed var(--cream-deep); padding-top: .9rem; }
+.list-foot { display: flex; justify-content: flex-end; }
+.foot { padding-block: 2.5rem 2rem; }
+.foot a { color: inherit; font-weight: 700; }

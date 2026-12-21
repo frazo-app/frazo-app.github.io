@@ -1,0 +1,232 @@
+// Node tests of the Assignment page validator (teacher-module 05). Run: node --test tworz/
+// Real page data from tworz/data (ticket 04). Parity with the Python checker of ticket 03 is in checker-parity.test.mjs.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseText } from "./validate.js";
+
+const items = (text) => parseText(text).filter((l) => !l.stray).map((l) => [l.en, l.pl]);
+
+test("dash, tab, =, :, | and a numbered list give the same items", () => {
+  const want = [["pencil", "ołówek"], ["glue stick", "klej"], ["T-shirt", "koszulka"]];
+  const lists = [
+    "pencil - ołówek\nglue stick - klej\nT-shirt - koszulka",
+    "pencil\tołówek\nglue stick\tklej\nT-shirt\tkoszulka",
+    "pencil = ołówek\nglue stick = klej\nT-shirt = koszulka",
+    "pencil: ołówek\nglue stick: klej\nT-shirt: koszulka",
+    "pencil | ołówek\nglue stick | klej\nT-shirt | koszulka",
+    "1. pencil - ołówek\n2. glue stick - klej\n3. T-shirt - koszulka",
+    "- pencil – ołówek\n* glue stick — klej\n• T-shirt - koszulka",
+    "| EN | PL |\n|---|---|\n| pencil | ołówek |\n| glue stick | klej |\n| T-shirt | koszulka |",
+    "```\n**pencil** | ołówek\nglue stick | klej\nT-shirt | koszulka\n```",
+  ];
+  for (const text of lists) assert.deepEqual(items(text), want, text);
+});
+
+// ---------------------------------------------------------------- validate, with the real page data (ticket 04)
+
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { join, dirname } from "node:path";
+import { makeData, validate, R, clean, blocked, expandSentences, fixRequest, mergeFix } from "./validate.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const readJson = (p) => JSON.parse(readFileSync(join(here, p), "utf8"));
+const DATA = makeData({
+  course: readJson("data/course.json"),
+  blocklist: readJson("data/blocklist.json"),
+  functionWords: readJson("function-words.json"),
+  vosk: gunzipSync(readFileSync(join(here, "data/vosk-known.txt.gz"))).toString("utf8"),
+});
+const one = (en, pl = "") => validate([{ en, pl }], DATA)[0];
+
+test("schoolbag gets the split offer school bag", () => {
+  const s = one("schoolbag", "tornister");
+  assert.equal(s.status, "fix");
+  assert.deepEqual(s.reasons, [R.voskSplit("schoolbag")]);
+  assert.deepEqual(s.split, { word: "schoolbag", to: "school bag" });
+});
+
+test("Hogwarts is refused with the reason", () => {
+  const s = one("Hogwarts");
+  assert.equal(s.status, "fix");
+  assert.ok(s.reasons.includes(R.NAME_FIRST), s.reasons.join("; "));
+  assert.ok(one("I like Hogwarts", "lubię Hogwart").reasons.includes(R.NAME));
+});
+
+test("a word Vosk lacks with no split is refused with a hint", () => {
+  const s = one("greengrocer's", "warzywniak");
+  assert.deepEqual(s.reasons, [R.vosk("greengrocer's")]);
+  assert.equal(s.split, null);
+});
+
+test("a 7-word sentence says skróć do 6 słów", () => {
+  const s = one("My new pencil case is on desk", "mój nowy piórnik jest na biurku");
+  assert.ok(s.reasons.includes("za długie (7 wyrazów): skróć do 6 słów"), s.reasons.join("; "));
+});
+
+test("course items are z kursu without Polish; own items need Polish; shapes by length", () => {
+  assert.equal(one("Pencil").status, "course");
+  assert.equal(one("pencil").course.k, "w");
+  assert.equal(one("my mum").course.k, "p");
+  assert.equal(one("I like my cat.").course.k, "s");
+  const own = one("sharpener", "temperówka");
+  assert.deepEqual([own.status, own.kind], ["own", "w"]);
+  assert.deepEqual(one("sharpener").reasons, [R.NO_PL]);
+  const sent = one("I have got a sharpener", "mam temperówkę");
+  assert.deepEqual([sent.status, sent.kind], ["own", "s"]);
+  assert.ok(one("big red dog eats green apples", "duży pies je jabłka").reasons.includes(R.content(6)));
+  assert.ok(one("abcdefghij abcdefghij abcdefghij", "x").reasons.includes(R.longEn(32)));
+});
+
+test("blocklist, duplicate, emoji, over 40", () => {
+  assert.ok(one("cat", "kurwa").reasons.includes(R.BLOCKED));
+  const dup = validate([{ en: "sharpener", pl: "a" }, { en: "Sharpener", pl: "b" }], DATA);
+  assert.deepEqual(dup[1].reasons, [R.DUP]);
+  assert.ok(validate([{ en: "sharpener", pl: "a", raw: "sharpener | a 🍦" }], DATA)[0].reasons.includes(R.EMOJI));
+  const many = Array.from({ length: 41 }, (_, i) => ({ en: ["pencil", "dog", "cat"][i % 3] + " " + "abcdefghijklmnopqrst"[i % 20] + i, pl: "x" }));
+  assert.deepEqual(validate(many, DATA)[40].reasons, [R.OVER]);
+});
+
+test("without the Vosk list a line waits (sprawdzam), it is not refused", () => {
+  const noVosk = { ...DATA, vosk: null };
+  assert.equal(validate([{ en: "sharpener", pl: "t" }], noVosk)[0].status, "pending");
+  assert.equal(validate([{ en: "pencil" }], noVosk)[0].status, "course");
+});
+
+// ---------------------------------------------------------------- parity with scripts/agent/import_prompt_check.py (03)
+// Needs the outer repo: FRAZO_OUTER_REPO=<checkout of the main repo>. Skipped without it.
+
+const OUTER = process.env.FRAZO_OUTER_REPO;
+const ANSWERS = OUTER && join(OUTER, ".scratch/teacher-module/import-prompt/answers");
+const CHECKER_REASONS = new Set([R.NO_EN, R.NO_PL, R.EMOJI, R.NAME, R.DUP, R.OVER, R.BLOCKED, R.STRAY]);
+const isCheckerReason = (r) => CHECKER_REASONS.has(r) || /^(za długie|za dużo ważnych|polski za długi)/.test(r);
+
+function answerFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? answerFiles(join(dir, d.name))
+    : d.name.endsWith(".txt") && !d.name.endsWith(".fix-request.txt") ? [join(dir, d.name)] : []);
+}
+
+test("the saved AI answers of 03 parse, and the checker's marks are the page's marks", { skip: !(ANSWERS && existsSync(ANSWERS)) && "FRAZO_OUTER_REPO not set" }, () => {
+  const files = answerFiles(ANSWERS);
+  assert.ok(files.length >= 5, "answers found");
+  for (const f of files) {
+    let out; // exit 1 = the answer fails the 03 pass bar, still a valid verdict list
+    try {
+      out = execFileSync("python", ["-I", join(OUTER, "scripts/agent/import_prompt_check.py"), "check", f, "--json",
+        "--blocklist", join(here, "data/blocklist.json")], { encoding: "utf8" });
+    } catch (e) {
+      if (e.status !== 1) throw e;
+      out = e.stdout;
+    }
+    const want = JSON.parse(out).verdicts;
+    const lines = parseText(readFileSync(f, "utf8"));
+    const got = validate(lines, DATA);
+    assert.deepEqual(lines.map((l) => l.n), want.map((v) => v.n), `${f}: same lines`);
+    want.forEach((v, i) => {
+      const g = got[i];
+      assert.equal(g.en, v.en, `${f}:${v.n} en`);
+      const mine = g.reasons.filter(isCheckerReason);
+      // the one allowed difference: the page knows the course, whose items bring their own Polish
+      const theirs = g.status === "course" ? v.reasons.filter((r) => r !== R.NO_PL) : v.reasons;
+      assert.deepEqual(mine, theirs, `${f}:${v.n} ${v.en}`);
+    });
+  }
+});
+
+test("function-words.json is the checker's list", { skip: !OUTER && "FRAZO_OUTER_REPO not set" }, () => {
+  const out = execFileSync("python", ["-I", join(OUTER, "scripts/agent/import_prompt_check.py"), "function-words"], { encoding: "utf8" });
+  assert.deepEqual(readJson("function-words.json"), JSON.parse(out));
+});
+
+test("the fix request is the checker's, byte for byte", { skip: !(ANSWERS && existsSync(ANSWERS)) && "FRAZO_OUTER_REPO not set" }, () => {
+  const dir = join(ANSWERS, "synthetic");
+  for (const name of readdirSync(dir).filter((n) => n.endsWith(".fix-request.txt"))) {
+    const lines = parseText(readFileSync(join(dir, name.replace(".fix-request", "")), "utf8"));
+    const want = readFileSync(join(dir, name), "utf8").replace(/\r\n/g, "\n").trimEnd();
+    // the checker knows no Vosk list: compare on the checker's reasons only
+    const st = validate(lines, DATA).map((s) => ({ ...s, reasons: s.reasons.filter(isCheckerReason) }));
+    assert.equal(fixRequest(lines, st), want, name);
+  }
+});
+
+// ---------------------------------------------------------------- vectors.json of 02 (blocklist rule, limits, shapes)
+
+const VECTORS = OUTER && join(OUTER, ".scratch/teacher-module/vectors.json");
+const decText = (raw) => clean(decodeURIComponent(raw.replace(/_/g, " ")));
+
+test("vectors.json: every BLOCKLISTED link has a blocked text, every accepted Own item none; limits and shapes", { skip: !(VECTORS && existsSync(VECTORS)) && "FRAZO_OUTER_REPO not set" }, () => {
+  const v = JSON.parse(readFileSync(VECTORS, "utf8"));
+  const data = makeData({ course: { items: [] }, blocklist: { blocklist: v.blocklist }, functionWords: readJson("function-words.json") });
+  let n = 0;
+  for (const c of v.links.filter((x) => x.link.includes("v=2"))) {
+    const query = c.link.split("?").pop();
+    const q = new URLSearchParams(query);
+    const texts = [q.get("t") ?? ""];
+    const own = [];
+    for (const part of (("&" + query).match(/&i=([^&]*)/)?.[1] ?? "").split("~")) {
+      const f = part.split(".");
+      if (f.length !== 3) continue;
+      let en, pl;
+      try { en = decText(f[1]); pl = decText(f[2]); } catch { continue; }
+      texts.push(en, pl);
+      own.push({ kind: f[0], en, pl });
+    }
+    if (c.refused === "BLOCKLISTED") {
+      assert.ok(texts.some((t) => blocked(t, v.blocklist)), c.name); n++;
+    } else if (c.decoded) {
+      assert.ok(!texts.some((t) => blocked(t, v.blocklist)), c.name); n++;
+    }
+    const st = validate(own, data);
+    if (c.refused === "ITEM_TOO_LONG") { assert.ok(st.some((s) => s.reasons.some((r) => /za długi/.test(r))), c.name); n++; }
+    if (c.refused === "BAD_SHAPE") {
+      // the page has no kind to get wrong: it gives the shape by length, and refuses 7 words
+      assert.ok(st.some((s) => s.kind !== { w: "w", s: "s" }[own[st.indexOf(s)].kind] || s.reasons.some((r) => /za długie/.test(r))), c.name); n++;
+    }
+  }
+  assert.ok(n > 20, `vectors used: ${n}`);
+});
+
+// ---------------------------------------------------------------- a sentence adds its content words (D26)
+
+let nextId = 100;
+const newId = () => ++nextId;
+
+test("a sentence adds its content words right before it, the course and the list decide the units", () => {
+  const sent = { id: 1, en: "I have got a pencil case.", pl: "Mam piórnik." };
+  const out = expandSentences([sent], DATA, newId);
+  assert.deepEqual(out.map((e) => e.en), ["have", "pencil", "case", "I have got a pencil case."]);
+  assert.deepEqual(out.slice(0, 3).map((e) => [e.origin, e.parent]), [["sentence", 1], ["sentence", 1], ["sentence", 1]]);
+  const withCase = expandSentences([{ id: 2, en: "pencil case", pl: "piórnik" }, sent], DATA, newId);
+  assert.deepEqual(withCase.map((e) => e.en), ["pencil case", "have", "I have got a pencil case."]);
+  assert.deepEqual(expandSentences(withCase, DATA, newId).map((e) => e.en), withCase.map((e) => e.en), "stable");
+  const sandw = expandSentences([{ id: 3, en: "I've got two sandwiches.", pl: "Mam dwie kanapki." }], DATA, newId);
+  assert.deepEqual(sandw.map((e) => e.en), ["two", "sandwich", "I've got two sandwiches."]);
+});
+
+test("a removed content word stays removed and the sentence warns", () => {
+  const sent = { id: 1, en: "I have got a pencil case.", pl: "Mam piórnik.", dismissed: ["case"] };
+  const out = expandSentences([sent], DATA, newId);
+  assert.deepEqual(out.map((e) => e.en), ["have", "pencil", "I have got a pencil case."]);
+  assert.deepEqual(validate(out, DATA)[2].missing, ["case"]);
+  assert.equal(validate(out, DATA)[2].status, "own", "a warning, not a refusal");
+});
+
+// ---------------------------------------------------------------- fix by request (D34)
+
+test("a pasted fix replaces exactly the requested lines: same English first, then in order; extra lines are added and marked", () => {
+  const entries = [
+    { id: 1, en: "pencil", pl: "" },
+    { id: 2, en: "frisbee", pl: "" },
+    { id: 3, en: "My cousin plays on the big swing in the park", pl: "Mój kuzyn bawi się na dużej huśtawce w parku" },
+    { id: 4, en: "doctor", pl: "lekarz" },
+  ];
+  const fix = "```\nmy cousin is on the swing | mój kuzyn jest na huśtawce\nfrisbee | frisbee\nslide | zjeżdżalnia\n```";
+  const out = mergeFix(entries, [2, 3], fix, newId);
+  assert.deepEqual(out.map((e) => [e.en, e.pl]), [
+    ["pencil", ""], ["frisbee", "frisbee"], ["my cousin is on the swing", "mój kuzyn jest na huśtawce"], ["doctor", "lekarz"],
+    ["slide", "zjeżdżalnia"]]);
+  assert.deepEqual(out.map((e) => e.origin ?? null), [null, "fix", "fix", null, "fix-extra"]);
+  assert.deepEqual(out.map((e) => e.id).slice(0, 4), [1, 2, 3, 4], "replaced lines keep their place and id");
+});

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frazo: Nowe Zadanie</title>
+<!-- The Assignment page (teacher-module 05-07; ADR-0075, D5, D23, D32, D35). Not under /z: the app's App Link takes
+     /z (app/src/play/AndroidManifest.xml). No account, no analytics, no cookies, no request to another host: the
+     list never leaves the browser. Copy from the canvas board A2 (.scratch/teacher-module/canvas/). No emoji (D35). -->
+<meta name="description" content="Zadanie z angielskiego dla dziecka w dwie minuty: zdjęcie strony z książki, darmowe AI, a strona sprawdza każdą linię. Bez konta.">
+<meta name="theme-color" content="#FFF0D0">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#pozycje">Przejdź do listy</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../assets/owl.svg" alt="" width="42" height="42">Frazo</a>
+    <span class="tag">Zadania</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Nowe Zadanie</h1>
+    <p class="lead">Lista słówek i zdań dla dziecka, które ćwiczy we Frazo. Bez konta i bez wysyłania czegokolwiek:
+      lista zostaje w tej przeglądarce.</p>
+  </div>
+
+  <p class="notice" id="load-error" role="alert" hidden></p>
+
+  <div class="layout">
+    <!-- The three ways in (D23). One list underneath, in the right column on a computer. -->
+    <div class="ways">
+      <section class="card way" aria-labelledby="way-photo-h">
+        <div class="way-head">
+          <h2 id="way-photo-h">Ze zdjęcia</h2>
+          <span class="badge">polecane</span>
+        </div>
+        <p class="small">Dwie minuty, bez konta. Zdjęcie strony z książki zamienia się w gotową listę, a strona
+          sprawdza każdą linię.</p>
+        <ol class="steps">
+          <li><span class="num">1</span><span>Zrób zdjęcie strony z książki.</span></li>
+          <li><span class="num">2</span><span><button type="button" class="btn btn-small" id="copy-prompt">Skopiuj polecenie</button>
+            <span class="small">gotowy tekst dla AI</span></span></li>
+          <li><span class="num">3</span><span>Wklej polecenie i zdjęcie do Gemini, ChatGPT lub Claude.</span></li>
+          <li><span class="num">4</span><span>Skopiuj odpowiedź i wklej ją tutaj.</span></li>
+        </ol>
+        <p class="small">Na stronie jest więcej niż 40 słówek? Dopisz pod poleceniem, którą część wziąć, np.
+          „tylko My body”.</p>
+        <p class="status" id="prompt-status" role="status" aria-live="polite"></p>
+        <div class="prompt-fallback" id="prompt-fallback" hidden>
+          <label for="prompt-text">Polecenie: zaznacz je i skopiuj</label>
+          <textarea id="prompt-text" readonly rows="6"></textarea>
+        </div>
+        <form class="paste" data-way="photo">
+          <label for="paste-ai">Wklej odpowiedź AI</label>
+          <textarea id="paste-ai" rows="6" placeholder="pencil | ołówek&#10;rubber | gumka"></textarea>
+          <button type="submit" class="btn btn-small btn-quiet">Sprawdź i dodaj</button>
+        </form>
+      </section>
+
+      <section class="card way" aria-labelledby="way-list-h">
+        <h2 id="way-list-h">Wklej listę</h2>
+        <form class="paste" data-way="list">
+          <label for="paste-list">Lista „angielski - polski”, jedna pozycja w linii</label>
+          <textarea id="paste-list" rows="4" placeholder="ruler - linijka&#10;glue stick"></textarea>
+          <p class="small" id="paste-list-help">Może być kreska, tabulator, „=”, „:” albo „|”. Numery i tabelki z czatu też.</p>
+          <button type="submit" class="btn btn-small btn-quiet">Sprawdź i dodaj</button>
+        </form>
+      </section>
+
+      <section class="card way" aria-labelledby="way-add-h">
+        <h2 id="way-add-h">Dodaj jedną pozycję</h2>
+        <form class="add" id="add-form">
+          <div class="field">
+            <label for="add-en">Po angielsku: słowo, zwrot albo zdanie</label>
+            <input id="add-en" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en">
+          </div>
+          <div class="field">
+            <label for="add-pl">Po polsku (dla słowa spoza kursu)</label>
+            <input id="add-pl" type="text" autocomplete="off">
+          </div>
+          <button type="submit" class="btn btn-small">Dodaj</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card list-card" id="pozycje" aria-labelledby="list-h" tabindex="-1">
+      <div class="list-head">
+        <h2 id="list-h">Sprawdzone pozycje</h2>
+        <p class="count"><strong id="count-n">0</strong> / 40 pozycji</p>
+      </div>
+      <p class="status" id="check-status" role="status" aria-live="polite"></p>
+      <ul class="legend">
+        <li><span class="chip chip-course">z kursu · <span id="n-course">0</span></span>
+          pełna jakość: obrazek, przykłady, wszystkie ćwiczenia</li>
+        <li><span class="chip chip-own">własne · <span id="n-own">0</span></span>
+          Twoje tłumaczenie; uczone jak słowo, bez obrazka i przykładów</li>
+        <li><span class="chip chip-fix">do poprawy · <span id="n-fix">0</span></span>
+          nie wejdą do Zadania, dopóki ich nie poprawisz</li>
+      </ul>
+      <p class="small">Zdanie (do 6 wyrazów) wprowadza też swoje słowa.</p>
+      <p class="empty" id="empty">Lista jest pusta. Wklej odpowiedź AI, listę albo dodaj jedną pozycję.</p>
+      <ol class="rows" id="rows"></ol>
+
+      <div class="fix-box" id="fix-box" hidden>
+        <button type="button" class="btn btn-small btn-quiet" id="copy-fix">Skopiuj prośbę o poprawkę</button>
+        <p class="small" id="fix-help"></p>
+        <p class="status" id="fix-status" role="status" aria-live="polite"></p>
+        <div class="prompt-fallback" id="fix-fallback" hidden>
+          <label for="fix-text">Prośba o poprawkę: zaznacz ją i skopiuj</label>
+          <textarea id="fix-text" readonly rows="6"></textarea>
+        </div>
+        <form class="paste" id="fix-form" hidden>
+          <label for="paste-fix">Wklej poprawioną odpowiedź AI</label>
+          <textarea id="paste-fix" rows="4"></textarea>
+          <button type="submit" class="btn btn-small btn-quiet">Wstaw poprawkę</button>
+        </form>
+      </div>
+
+      <p class="list-foot"><button type="button" class="link-btn" id="clear-all">Wyczyść listę</button></p>
+    </section>
+  </div>
+
+  <!-- Ticket 06 builds here: Termin, Podpis (60 znaków), "Dalej: podgląd i link", the link, QR code, printable card,
+       "Otwórz we Frazo". It reads the checked list from app.js (window.frazoDraft.items()). -->
+  <section id="wysylka" hidden></section>
+
+  <!-- Ticket 07 builds here: Groups (name, history of Assignments), backup file, results table from pasted messages. -->
+  <section id="grupy" hidden></section>
+</main>
+
+<footer class="foot">
+  <div class="wrap small">Frazo. Nic z tej strony nie trafia do internetu: lista zostaje w tej przeglądarce.
+    <a href="../privacy/">Prywatność</a></div>
+</footer>
+</body>
+</html>

@@ -13,6 +13,42 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../assets/icon-192.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="card.css">
+<style>
+/* Ticket 07: Groups, backup, results (style.css stays 05's; same tokens). */
+.groups { display: grid; gap: 1rem; margin-top: 2.5rem; }
+.groups-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.backup-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.backup-banner { font-weight: 800; color: var(--amber-ink); }
+.group-form { display: grid; gap: .6rem; }
+.group-form .acts, .a-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.group { border: var(--stroke); border-radius: 22px; background: var(--white); box-shadow: var(--lift); padding: .9rem 1.1rem; min-width: 0; }
+.group > summary { cursor: pointer; font: 600 1.25rem/1.3 var(--display); }
+.group > summary .small { font: 400 .92rem/1.4 var(--body); }
+.group-body { display: grid; gap: .9rem; margin-top: .8rem; }
+.assignment { border: 2px solid var(--cream-deep); border-radius: 16px; padding: .8rem; display: grid; gap: .6rem; min-width: 0; }
+.assignment h4 { margin: 0; font-size: 1.05rem; }
+.a-meta { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
+.counted { font-weight: 800; }
+.a-fields { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; }
+.a-fields .field { min-width: 0; }
+.a-fields input[type="number"] { width: 6rem; }
+.a-link { width: 100%; }
+.a-qr svg { width: 12rem; height: auto; }
+.results-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.results-table th, .results-table td { text-align: left; padding: .35rem .4rem; border-bottom: 2px solid var(--cream-deep); vertical-align: top; }
+.results-wrap { overflow-x: auto; }
+.chip-late { background: var(--red-soft); color: var(--red-ink); }
+.hardest-group { margin: 0; padding-left: 1.2rem; }
+.empty-groups { color: var(--ink-soft); font-style: italic; }
+@media (max-width: 40rem) {
+  .results-table thead { display: none; }
+  .results-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 2px solid var(--cream-deep); padding: .3rem 0; }
+  .results-table td { border: 0; padding: .1rem .2rem; }
+  .results-table td.c-hard { grid-column: 1 / -1; }
+}
+.groups select, .groups input[type="number"], #send-group { font: 400 1rem/1.4 var(--body); color: var(--ink); background: var(--white);
+  border: 2px solid var(--ink); border-radius: 12px; padding: .45rem .6rem; min-width: 0; max-width: 100%; }
+</style>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -144,6 +180,10 @@
           <input id="signature" type="text" autocomplete="off" maxlength="80" placeholder="np. Pani Ania, Mama, Sprawdzian w piątek"
             aria-describedby="signature-count">
           <p class="small" id="signature-count">0 / 60 znaków</p>
+        </div>
+        <div class="field" id="send-group-field" hidden>
+          <label for="send-group">Grupa (nieobowiązkowo)</label>
+          <select id="send-group"><option value="">Bez grupy</option></select>
         </div>
         <p class="small">Rodzic zobaczy Twoje imię i całą listę przed przyjęciem.</p>
         <p class="status send-error" id="send-error" role="alert"></p>
@@ -288,6 +328,9 @@
       asked = null;
       state = { due, signature, sent: { assignmentId, itemsKey: itemsKey(items) } };
       store();
+      // ticket 07: the Assignment goes into the history of its Group (no child's name: the link has none)
+      document.dispatchEvent(new CustomEvent("frazo:assignment", { detail: { assignmentId, due, signature, link: got.link,
+        draft: draft(), groupId: $("send-group").value || null } }));
       showMade({ link: got.link, key: itemsKey(items), due, signature });
       lockForm(true);
       $("send-out").scrollIntoView({ block: "nearest" });
@@ -381,8 +424,284 @@
     start();
   </script>
 
-  <!-- Ticket 07 builds here: Groups (name, history of Assignments), backup file, results table from pasted messages. -->
-  <section id="grupy" hidden></section>
+  <!-- Ticket 07 (D9, D10, D15, D21, D32): Groups (the teacher's own label, no members), the history of Assignments
+       made here, the backup file, and the results table from pasted parents' messages. Rules in groups.js (the store),
+       backup.js (the file) and results.js (the reader, formats.md 5); this only renders. Everything stays in this
+       browser and in the file the teacher saves: nothing is sent, children's names never go into a link or a file name. -->
+  <section id="grupy" class="groups" aria-labelledby="groups-h">
+    <div class="groups-head">
+      <h2 id="groups-h">Zadania i wyniki</h2>
+      <button type="button" class="btn btn-small btn-quiet" id="new-group">Nowa grupa</button>
+    </div>
+    <p class="small">Dane zostają w tej przeglądarce. Nic nie wysyłamy. Kopia to jeden plik na Twoim komputerze:
+      wczytasz go tutaj albo na innym komputerze.</p>
+    <p class="notice" id="storage-off" role="alert" hidden>Pamięć przeglądarki jest wyłączona: zapisuj kopię, inaczej
+      grupy i wyniki znikną po zamknięciu strony.</p>
+    <div class="backup-bar">
+      <span class="backup-banner" id="backup-banner" hidden></span>
+      <button type="button" class="btn btn-small btn-quiet" id="save-backup">Zapisz kopię</button>
+      <button type="button" class="btn btn-small btn-quiet" id="load-backup-btn">Wczytaj kopię</button>
+      <input type="file" id="load-backup" class="vh" accept="application/json,.json" aria-label="Plik kopii" tabindex="-1">
+    </div>
+    <p class="status" id="backup-status" role="status" aria-live="polite"></p>
+
+    <form class="card group-form" id="group-form" hidden>
+      <h3 id="group-form-h">Nowa grupa</h3>
+      <div class="field">
+        <label for="group-name">Nazwa, np. 4b · angielski</label>
+        <input id="group-name" type="text" maxlength="60" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="group-note">Notatka, np. podręcznik (nieobowiązkowo)</label>
+        <input id="group-note" type="text" maxlength="120" autocomplete="off">
+      </div>
+      <div class="acts">
+        <button type="submit" class="btn btn-small">Zapisz grupę</button>
+        <button type="button" class="link-btn" id="group-cancel">Anuluj</button>
+      </div>
+    </form>
+
+    <form class="card paste" id="results-form">
+      <label for="paste-results">Wklej wiadomości od rodziców</label>
+      <textarea id="paste-results" rows="5" placeholder="Frazo: wynik Zadania&#10;Zadanie: Pani Ania&#10;..."></textarea>
+      <p class="small">Wklej jedną albo kilka wiadomości naraz. Strona czyta link z końca każdej wiadomości, a bez linku
+        sam tekst; ta sama wiadomość wklejona drugi raz niczego nie zmienia. Kto nie przysłał wiadomości, tego w tabeli
+        nie ma.</p>
+      <div class="field" id="results-group-field" hidden>
+        <label for="results-group">Zadanie, którego ta przeglądarka nie zna, dodaj do grupy</label>
+        <select id="results-group"><option value="">Bez grupy</option></select>
+      </div>
+      <button type="submit" class="btn btn-small">Dodaj do tabeli</button>
+      <p class="status" id="results-status" role="status" aria-live="polite"></p>
+    </form>
+
+    <div id="group-list"></div>
+    <p class="list-foot"><button type="button" class="link-btn" id="clear-everything">Wyczyść wszystko</button></p>
+  </section>
+  <script type="module">
+    // Ticket 07 glue: the rules are in groups.js, backup.js and results.js; this reads, renders and stores.
+    import { loadState, saveState, recordAssignment, addGroup, renameGroup, deleteGroup, moveAssignment, setSize,
+      addResults, clearResults, clearAll, itemNamesOf, assignmentView } from "./groups.js";
+    import { toBackupFile, readBackupFile, mergeStates, backupBanner, markSaved } from "./backup.js";
+    import { readPasted, splitMessages } from "./results.js";
+    import { plDate } from "./link.js";
+    import { qrSvg } from "./qr.js";
+
+    const $ = (id) => document.getElementById(id);
+    const now = () => new Date().toISOString();
+    const storage = (() => { try { return window.localStorage; } catch { return null; } })();
+    let { state, storageOk } = loadState(storage);
+    let editing = null; // group id being renamed, "" for a new one
+
+    function h(tag, attrs = {}, ...kids) {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === null || v === undefined || v === false) continue;
+        if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+        else if (k in el && k !== "list") el[k] = v;
+        else el.setAttribute(k, v === true ? "" : v);
+      }
+      el.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
+      return el;
+    }
+
+    function apply(change) {
+      state = change(state, now());
+      persist();
+      render();
+    }
+
+    function persist() {
+      storageOk = saveState(storage, state);
+      $("storage-off").hidden = storageOk;
+    }
+
+    const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+
+    function groupOptions(select, selected) {
+      select.replaceChildren(h("option", { value: "" }, "Bez grupy"),
+        ...state.groups.map((g) => h("option", { value: g.id, selected: g.id === selected }, g.name)));
+      select.value = selected || "";
+    }
+
+    function resultsTable(v) {
+      const t = v.table;
+      if (!t.rows.length) return h("p", { className: "small" }, "Brak wyników. Wklej wiadomości od rodziców powyżej.");
+      return h("div", { className: "results-wrap" }, h("table", { className: "results-table" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Imię"), h("th", {}, "Poznane"), h("th", {}, "Najtrudniejsze"), h("th", {}, "Stan na"))),
+        h("tbody", {}, t.rows.map((r) => h("tr", {},
+          h("td", {}, r.who || "bez imienia"),
+          h("td", {}, `${r.met}/${r.all}`),
+          h("td", { className: "c-hard" }, r.hardest.join(", ") || "-"),
+          h("td", {}, plDate(r.today), r.late ? [" ", h("span", { className: "chip chip-late" }, "po terminie")] : null))))));
+    }
+
+    function assignmentCard(a) {
+      const v = assignmentView(a);
+      const n = a.known ? a.items.length : v.table.items.length;
+      const qrBox = h("div", { className: "a-qr", hidden: true });
+      const linkInput = a.link ? h("input", { type: "text", readOnly: true, value: a.link, className: "a-link", "aria-label": `Link do Zadania ${a.signature}` }) : null;
+      const status = h("p", { className: "status", role: "status" });
+      return h("article", { className: "assignment", "data-id": a.id },
+        h("h4", {}, a.signature || "Zadanie"),
+        h("p", { className: "a-meta small" },
+          h("span", {}, `${n} ${plural(n, "pozycja", "pozycje", "pozycji")}`),
+          a.due ? h("span", {}, `termin ${plDate(a.due)}`) : null,
+          a.made ? h("span", {}, `utworzone ${plDate(a.made)}`) : h("span", {}, "z wiadomości rodzica (ta przeglądarka nie zna tego Zadania)"),
+          h("span", { className: "counted" }, v.counted)),
+        h("div", { className: "a-fields" },
+          h("div", { className: "field" },
+            h("label", { htmlFor: `size-${a.id}` }, "Liczba dzieci (nieobowiązkowo)"),
+            h("input", { id: `size-${a.id}`, type: "number", min: "1", max: "999", inputMode: "numeric", value: a.size ?? "",
+              onchange: (e) => apply((s, t) => setSize(s, a.id, e.target.value, t)) })),
+          state.groups.length ? h("div", { className: "field" },
+            h("label", { htmlFor: `move-${a.id}` }, "Grupa"),
+            (() => { const sel = h("select", { id: `move-${a.id}`, onchange: (e) => apply((s, t) => moveAssignment(s, a.id, e.target.value || null, t)) }); groupOptions(sel, a.groupId); return sel; })())
+            : null),
+        linkInput,
+        a.link ? h("div", { className: "a-acts" },
+          h("button", { type: "button", className: "btn btn-small", onclick: async () => {
+            try { await navigator.clipboard.writeText(a.link); status.textContent = "Skopiowano link."; }
+            catch { linkInput.select(); status.textContent = "Link zaznaczony: skopiuj go (Ctrl+C albo przytrzymaj)."; }
+          } }, "Kopiuj link"),
+          h("button", { type: "button", className: "btn btn-small btn-quiet", onclick: (e) => {
+            qrBox.hidden = !qrBox.hidden;
+            if (!qrBox.hidden && !qrBox.firstChild) qrBox.innerHTML = qrSvg(a.link, `Kod QR z linkiem do Zadania ${a.signature}`);
+            e.target.textContent = qrBox.hidden ? "Pokaż kod QR" : "Ukryj kod QR";
+          } }, "Pokaż kod QR")) : null,
+        status,
+        qrBox,
+        resultsTable(v),
+        v.table.hardest.length ? h("div", {},
+          h("p", {}, h("strong", {}, "Do sprawdzenia na lekcji")),
+          h("ol", { className: "hardest-group" }, v.table.hardest.map((x) => h("li", {}, x.name, h("span", { className: "small" },
+            ` trudne dla ${x.children} ${plural(x.children, "dziecka", "dzieci", "dzieci")}`))))) : null,
+        a.results.length ? h("p", {}, h("button", { type: "button", className: "link-btn", onclick: () => {
+          if (confirm(`Usunąć wyniki Zadania „${a.signature}”? Zadanie zostaje.`)) apply((s, t) => clearResults(s, a.id, t));
+        } }, "Usuń wyniki")) : null);
+    }
+
+    function groupBlock(g, list) {
+      const sorted = [...list].sort((x, y) => (y.made || y.due || "").localeCompare(x.made || x.due || ""));
+      return h("details", { className: "group", open: true, "data-group": g ? g.id : "" },
+        h("summary", {}, g ? g.name : "Bez grupy", g && g.note ? h("span", { className: "small" }, ` · ${g.note}`) : null),
+        h("div", { className: "group-body" },
+          g ? h("div", { className: "a-acts" },
+            h("button", { type: "button", className: "link-btn", onclick: () => openGroupForm(g) }, "Zmień nazwę"),
+            h("button", { type: "button", className: "link-btn", onclick: () => {
+              if (confirm(`Usunąć grupę „${g.name}”? Jej Zadania i wyniki przejdą do „Bez grupy”.`)) apply((s, t) => deleteGroup(s, g.id, t));
+            } }, "Usuń grupę")) : null,
+          sorted.length ? sorted.map(assignmentCard) : h("p", { className: "small" }, "Jeszcze bez Zadań. Utwórz link powyżej i wybierz tę grupę.")));
+    }
+
+    function render() {
+      const list = $("group-list");
+      const loose = state.assignments.filter((a) => !a.groupId);
+      const blocks = state.groups.map((g) => groupBlock(g, state.assignments.filter((a) => a.groupId === g.id)));
+      if (loose.length || !state.groups.length) blocks.push(groupBlock(null, loose));
+      if (!state.assignments.length && !state.groups.length) {
+        list.replaceChildren(h("p", { className: "empty-groups" }, "Tu pojawią się wysłane Zadania i wyniki z wiadomości od rodziców. Grupy są nieobowiązkowe."));
+      } else {
+        list.replaceChildren(...blocks);
+      }
+      const banner = backupBanner(state, now());
+      $("backup-banner").hidden = !banner;
+      $("backup-banner").textContent = banner || "";
+      for (const [field, select] of [["send-group-field", "send-group"], ["results-group-field", "results-group"]]) {
+        $(field).hidden = !state.groups.length;
+        const keep = $(select).value;
+        groupOptions($(select), state.groups.some((g) => g.id === keep) ? keep : "");
+      }
+      $("clear-everything").hidden = !state.assignments.length && !state.groups.length;
+    }
+
+    function openGroupForm(g) {
+      editing = g ? g.id : "";
+      $("group-form-h").textContent = g ? "Zmień nazwę grupy" : "Nowa grupa";
+      $("group-name").value = g ? g.name : "";
+      $("group-note").value = g ? g.note : "";
+      $("group-form").hidden = false;
+      $("group-name").focus();
+    }
+
+    function saveGroup(ev) {
+      ev.preventDefault();
+      const name = $("group-name").value;
+      if (!name.trim()) { $("group-name").focus(); return; }
+      const id = editing;
+      apply((s, t) => (id ? renameGroup(s, id, name, $("group-note").value, t) : addGroup(s, name, $("group-note").value, t)));
+      $("group-form").hidden = true;
+      editing = null;
+    }
+
+    function pasteResults(ev) {
+      ev.preventDefault();
+      const text = $("paste-results").value;
+      const pasted = splitMessages(text).map(readPasted);
+      if (!pasted.length) { $("results-status").textContent = "Wklej wiadomość od rodzica."; return; }
+      let got = null;
+      apply((s, t) => { got = addResults(s, pasted, $("results-group").value || null, t); return got.state; });
+      const parts = [];
+      if (got.added.length) parts.push(`Dodano: ${got.added.join(", ")}.`);
+      if (got.unread) parts.push(`${got.unread} ${plural(got.unread, "wiadomość nieczytelna", "wiadomości nieczytelne", "wiadomości nieczytelnych")}: wklej całą wiadomość z linkiem na końcu.`);
+      $("results-status").textContent = parts.join(" ");
+      if (got.added.length) $("paste-results").value = got.unread ? text : "";
+    }
+
+    function saveBackup() {
+      const t = now();
+      const file = toBackupFile(state, t);
+      const url = URL.createObjectURL(new Blob([file.text], { type: "application/json" }));
+      const a = h("a", { href: url, download: file.name, hidden: true });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      state = markSaved(state, t);
+      persist();
+      render();
+      $("backup-status").textContent = `Zapisano kopię: ${file.name}.`;
+    }
+
+    async function loadBackup(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if (!file) return;
+      const got = readBackupFile(await file.text());
+      if (got.error) { $("backup-status").textContent = got.error; return; }
+      const before = state.assignments.length;
+      apply((s) => mergeStates(s, got.state));
+      $("backup-status").textContent = `Wczytano kopię. Nowych Zadań: ${state.assignments.length - before}.`;
+    }
+
+    function start() {
+      $("storage-off").hidden = storageOk;
+      $("new-group").addEventListener("click", () => openGroupForm(null));
+      $("group-cancel").addEventListener("click", () => { $("group-form").hidden = true; editing = null; });
+      $("group-form").addEventListener("submit", saveGroup);
+      $("results-form").addEventListener("submit", pasteResults);
+      $("save-backup").addEventListener("click", saveBackup);
+      $("load-backup-btn").addEventListener("click", () => $("load-backup").click());
+      $("load-backup").addEventListener("change", loadBackup);
+      $("clear-everything").addEventListener("click", () => {
+        if (confirm("Usunąć wszystkie grupy, Zadania i wyniki z tej przeglądarki? Zapisana kopia zostaje na komputerze.")) apply(clearAll);
+      });
+      // a link made by the send step (ticket 06) goes into the history
+      document.addEventListener("frazo:assignment", (e) => {
+        const d = e.detail;
+        apply((s, t) => recordAssignment(s, { assignmentId: d.assignmentId, due: d.due, signature: d.signature, link: d.link,
+          items: itemNamesOf(d.draft), groupId: d.groupId }, t));
+      });
+      // a result link opened on this page (#r=...): into the paste box; the fragment never reached a server
+      if (location.hash.startsWith("#r=")) {
+        $("paste-results").value = location.href;
+        history.replaceState(null, "", location.pathname + location.search);
+        $("results-status").textContent = "Wynik z linku jest w polu powyżej: kliknij Dodaj do tabeli.";
+      }
+      render();
+    }
+    start();
+  </script>
 </main>
 
 <footer class="foot">

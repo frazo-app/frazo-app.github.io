@@ -283,3 +283,165 @@ test("06 on a computer: no Otwórz we Frazo; the card of 40 items prints on one 
     server.close();
   }
 });
+
+// ---------------------------------------------------------------- ticket 07: Groups, backup, results
+
+/** A parent's result message (formats.md 5.1) for the page test: full text, or the link only. */
+function resultMessage({ id, due, today, name, names, states, hardest, cutLink = false, quoted = false, linkOnly = false }) {
+  const pl = (iso) => iso.split("-").reverse().join(".");
+  const compact = `2~${id}~${due.replaceAll("-", "")}~${today.replaceAll("-", "")}~${states.join(".")}${hardest.length ? `~${hardest.join(".")}` : ""}`;
+  const link = `https://frazo-app.github.io/tworz/#r=${compact}`;
+  if (linkOnly) return link;
+  const lines = names.map((n, k) => {
+    const s = states[k];
+    if (s === "x") return `${n}: jeszcze nie było`;
+    const date = `${s.slice(7, 9)}.${s.slice(5, 7)}`;
+    const misses = Number(s.slice(9) || 0);
+    return `${n}: ${date}, ${{ s: "samo", h: "z podpowiedzią", b: "ostatnio z błędem", n: "jeszcze bez odpowiedzi" }[s[0]]}, ${misses} ${misses === 1 ? "błąd" : "błędów"}`;
+  });
+  const met = states.filter((s) => s !== "x").length;
+  const text = ["Frazo: wynik Zadania", "Zadanie: Pani Ania", `Imię: ${name}`, `Termin: ${pl(due)}`, `Stan na: ${pl(today)}`,
+    `Poznane słowa: ${met} z ${states.length}`, "", ...lines, "",
+    `Do sprawdzenia na lekcji: ${hardest.map((k) => names[k - 1]).join(", ")}`, "",
+    cutLink ? link.replace(/(.{60})/, "$1\n") : link].join("\n");
+  return quoted ? text.split("\n").map((l) => `> ${l}`).join("\n").replace("> Frazo", "> „Frazo") + "”" : text;
+}
+
+const TABLE = `[...document.querySelectorAll('#group-list .assignment')].map((a) => [a.querySelector('h4').textContent,
+  a.querySelector('.counted').textContent, [...a.querySelectorAll('tbody tr')].map((tr) => [...tr.cells].map((c) => c.textContent))])`;
+
+test("07: no Group and no data works; a made link goes into the history; three messages give the table; backup restores it; nothing sent", { skip: !BROWSER && "no Chrome/Edge" }, async () => {
+  const { decode } = await import("./link.js");
+  const server = await serve();
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const b = await browser();
+  const shots = process.env.FRAZO_SHOTS;
+  try {
+    await b.send("Runtime.enable");
+    await page(b, origin, 360, PHONE_UA);
+    await b.send("Page.reload");
+    await wait(800);
+    // nothing stored, no Group: the section is there, quiet, and says where the data stays
+    assert.equal(await b.evaluate(`document.getElementById('grupy').hidden`), false);
+    assert.match(await b.evaluate(`document.getElementById('grupy').innerText`), /Dane zostają w tej przeglądarce\. Nic nie wysyłamy\./);
+    assert.equal(await b.evaluate(`document.getElementById('send-group-field').hidden`), true, "no Group picker without Groups");
+    assert.equal(await b.evaluate(`document.getElementById('backup-banner').hidden`), true);
+
+    // a Group, then a link made into it
+    await b.evaluate(CLICK("new-group"));
+    await b.evaluate(SET("group-name", "4b · angielski"));
+    await b.evaluate(`document.getElementById('group-form').requestSubmit()`);
+    await paste(b, SEND_LIST);
+    const names = await b.evaluate(`window.frazoDraft.items().map((x) => x.en)`);
+    await b.evaluate(SET("signature", "Pani Ania"));
+    await b.evaluate(`(() => { const s = document.getElementById('send-group'); s.value = s.options[1].value; })()`);
+    const [link] = await b.evaluate(MAKE);
+    const { assignmentId: id, due } = decode(link);
+    let table = await b.evaluate(TABLE);
+    assert.deepEqual(table, [["Pani Ania", "wyniki: 0", []]]);
+    assert.equal(await b.evaluate(`document.querySelector('#group-list details[data-group]:not([data-group=""]) .assignment') !== null`), true, "in its Group");
+
+    // three real-looking messages at once: full, Librus-quoted with the link broken by a line break, link only
+    const n = names.length;
+    const d = (k) => due.replace(/\d\d$/, String(k).padStart(2, "0"));
+    const all = (f) => Array.from({ length: n }, (_, k) => f(k));
+    const ola = resultMessage({ id, due, today: d(10), name: "Ola K.", names, hardest: [2, 1],
+      states: all((k) => (k === 0 ? `h${d(2).replaceAll("-", "")}1` : k === 1 ? `b${d(3).replaceAll("-", "")}2` : k < 6 ? `s${d(4).replaceAll("-", "")}` : "x")) });
+    const franek = resultMessage({ id, due, today: d(9), name: "Franek", names, hardest: [2], cutLink: true, quoted: true,
+      states: all((k) => (k === 1 ? `b${d(5).replaceAll("-", "")}3` : `s${d(5).replaceAll("-", "")}`)) });
+    const bare = resultMessage({ id, due, today: d(8), names, hardest: [3], linkOnly: true,
+      states: all((k) => (k === 2 ? `h${d(6).replaceAll("-", "")}1` : "x")) });
+    await b.evaluate(`(() => { document.getElementById('paste-results').value = ${JSON.stringify([ola, franek, bare].join("\n\n"))};
+      document.getElementById('results-form').requestSubmit(); })()`);
+    await wait(200);
+    assert.match(await b.evaluate(`document.getElementById('results-status').textContent`), /Dodano: Ola K\., Franek, bez imienia\./);
+    await b.evaluate(`(() => { const f = document.querySelector('#group-list input[type=number]'); f.value = '14'; f.dispatchEvent(new Event('change')); })()`);
+    table = await b.evaluate(TABLE);
+    assert.equal(table.length, 1);
+    assert.equal(table[0][1], "wyniki: 3 z 14");
+    assert.deepEqual(table[0][2].map((r) => [r[0], r[1], r[2]]), [
+      ["Franek", `${n}/${n}`, names[1]],
+      ["Ola K.", `6/${n}`, `${names[1]}, ${names[0]}`],
+      ["bez imienia", `1/${n}`, names[2]],
+    ]);
+    const hardest = await b.evaluate(`[...document.querySelectorAll('.hardest-group li')].map((li) => li.textContent)`);
+    assert.equal(hardest[0], `${names[1]} trudne dla 2 dzieci`);
+    // the same paste again changes nothing
+    await b.evaluate(`(() => { document.getElementById('paste-results').value = ${JSON.stringify(ola)}; document.getElementById('results-form').requestSubmit(); })()`);
+    await wait(100);
+    assert.deepEqual(await b.evaluate(TABLE), table);
+    const [sw, iw] = await b.evaluate(`[document.documentElement.scrollWidth, window.innerWidth]`);
+    assert.ok(sw <= iw, `360px: scrollWidth ${sw} > ${iw}`);
+    assert.equal(await b.evaluate(`/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/u.test(document.body.innerText)`), false);
+    if (shots) {
+      const h = await b.evaluate(`document.documentElement.scrollHeight`);
+      await b.send("Emulation.setDeviceMetricsOverride", { width: 360, height: Math.min(h, 9000), deviceScaleFactor: 1, mobile: true });
+      await wait(300);
+      writeFileSync(join(shots, "tworz-07-360.png"), Buffer.from((await b.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+      await b.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 900, deviceScaleFactor: 1, mobile: true });
+    }
+
+    // Zapisz kopię: the file (caught at the Blob), its name has no child's name
+    await b.evaluate(`(() => { window.__saved = null; const orig = URL.createObjectURL;
+      URL.createObjectURL = (blob) => { blob.text().then((t) => { window.__saved = t; }); return orig(blob); };
+      HTMLAnchorElement.prototype.click = function () { window.__name = this.download; }; })()`);
+    await b.evaluate(CLICK("save-backup"));
+    await wait(200);
+    const file = await b.evaluate(`window.__saved`);
+    assert.match(await b.evaluate(`window.__name`), /^frazo-zadania-kopia-\d{4}-\d\d-\d\d\.json$/);
+    assert.ok(file && file.includes("Ola K."));
+
+    // clear the browser's storage: nothing left; load the backup: the same table
+    await b.evaluate(`localStorage.clear()`);
+    await b.send("Page.reload");
+    await wait(800);
+    assert.deepEqual(await b.evaluate(TABLE), []);
+    const dir = mkdtempSync(join(tmpdir(), "frazo-backup-"));
+    const path = join(dir, "kopia.json");
+    writeFileSync(path, file);
+    const { root } = await b.send("DOM.getDocument");
+    const { nodeId } = await b.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#load-backup" });
+    await b.send("DOM.setFileInputFiles", { nodeId, files: [path] });
+    await wait(400);
+    assert.deepEqual(await b.evaluate(TABLE), table, "restored exactly");
+    assert.match(await b.evaluate(`document.getElementById('group-list').innerText`), /4b · angielski/);
+    // loading it twice does not duplicate
+    await b.send("DOM.setFileInputFiles", { nodeId, files: [path] });
+    await wait(400);
+    assert.deepEqual(await b.evaluate(TABLE), table);
+    // a newer file is refused in plain words
+    writeFileSync(path, file.replace('"version": 1', '"version": 2'));
+    await b.send("DOM.setFileInputFiles", { nodeId, files: [path] });
+    await wait(400);
+    assert.match(await b.evaluate(`document.getElementById('backup-status').textContent`), /nowszej wersji strony/);
+    rmSync(dir, { recursive: true, force: true });
+
+    // history lost, no backup: a pasted result still shows that Assignment's items
+    await b.evaluate(`localStorage.clear()`);
+    await b.send("Page.reload");
+    await wait(800);
+    await b.evaluate(`(() => { document.getElementById('paste-results').value = ${JSON.stringify(ola)}; document.getElementById('results-form').requestSubmit(); })()`);
+    await wait(200);
+    const lost = await b.evaluate(TABLE);
+    assert.equal(lost.length, 1);
+    assert.deepEqual(lost[0][2].map((r) => r[2]), [`${names[1]}, ${names[0]}`]);
+
+    // storage switched off: the page says so and still works
+    await b.evaluate(`(() => { Storage.prototype.setItem = () => { throw new Error("off"); }; })()`);
+    await b.evaluate(CLICK("new-group"));
+    await b.evaluate(SET("group-name", "Korepetycje"));
+    await b.evaluate(`document.getElementById('group-form').requestSubmit()`);
+    assert.equal(await b.evaluate(`document.getElementById('storage-off').hidden`), false);
+    assert.match(await b.evaluate(`document.getElementById('group-list').innerText`), /Korepetycje/);
+
+    // nothing sent anywhere: every request went to the page's own origin; no script error
+    const urls = b.events.filter((e) => e.method === "Network.requestWillBeSent").map((e) => e.params.request.url);
+    const foreign = urls.filter((u) => !u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:"));
+    assert.deepEqual(foreign, []);
+    const errors = b.events.filter((e) => e.method === "Runtime.exceptionThrown").map((e) => e.params.exceptionDetails.exception?.description);
+    assert.deepEqual(errors, []);
+  } finally {
+    await b.close();
+    server.close();
+  }
+});

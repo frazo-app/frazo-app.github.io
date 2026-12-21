@@ -4,9 +4,9 @@
 import {
   makeData, validate, parseText, expandSentences, fixRequest, fixable, mergeFix, clean, MAX_ITEMS, R,
 } from "./validate.js";
+import { $, plural } from "./dom.js";
 
 const STORE_KEY = "frazo.tworz.draft.v1";
-const $ = (id) => document.getElementById(id);
 
 let data = null; // makeData(...) once course, blocklist and function words are in
 let voskText = null; // the Vosk list, loaded after the first paste (about 0.5 MB gzipped)
@@ -58,6 +58,10 @@ async function fetchVosk() {
 }
 
 let base = null;
+let baseLoad = null; // the one fetch of course, blocklist and function words; the link section reuses it
+const loadBase = () => (baseLoad ??= Promise.all([
+  fetchJson("data/course.json"), fetchJson("data/blocklist.json"), fetchJson("function-words.json")])
+  .then(([course, blocklist, functionWords]) => ({ course, blocklist, functionWords })));
 function rebuildData() {
   data = makeData({ ...base, vosk: voskText });
 }
@@ -105,13 +109,6 @@ function addText(text, way) {
   $("check-status").textContent = `Sprawdzono ${lines.length} ${plural(lines.length, "linię", "linie", "linii")}`
     + (fix ? ": poniżej widać, co trzeba poprawić." : ".");
   return lines.length;
-}
-
-function plural(n, one, few, many) {
-  if (n === 1) return one;
-  const d = n % 10;
-  const t = n % 100;
-  return d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many;
 }
 
 function updateEntry(id, field, value) {
@@ -316,9 +313,7 @@ async function start() {
   restore();
   render();
   try {
-    const [course, blocklist, functionWords] = await Promise.all([
-      fetchJson("data/course.json"), fetchJson("data/blocklist.json"), fetchJson("function-words.json")]);
-    base = { course, blocklist, functionWords };
+    base = await loadBase();
     rebuildData();
   } catch {
     showError("Nie udało się wczytać danych strony. Otwórz ją pod adresem frazo-app.github.io/tworz/ i odśwież.");
@@ -352,8 +347,10 @@ $("clear-all").addEventListener("click", () => {
   refresh();
 });
 
-// Ticket 06 (link, QR, card) reads the checked list through this, never through the DOM.
+// Ticket 06 (link, QR, card) reads the checked list and the blocklist through this, never through the DOM.
 window.frazoDraft = {
+  // the blocklist entries (en + pl) this page already loaded; null when it could not be loaded (no link then)
+  blocklist: () => loadBase().then((b) => [...(b.blocklist.en || []), ...(b.blocklist.pl || [])], () => null),
   items: () => entries.map((e, i) => ({ ...e, ...statuses[i] })).filter((x) => x.status === "course" || x.status === "own"),
 };
 

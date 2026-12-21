@@ -247,10 +247,9 @@
     import { encode, toAssignmentItems, chooseId, itemsKey, defaultDue, today, plDate, MAX_SIGNATURE, QR_MAX_LINK } from "./link.js";
     import { qrSvg } from "./qr.js";
     import { clean, blocked } from "./validate.js";
+    import { $, plural } from "./dom.js";
 
-    const $ = (id) => document.getElementById(id);
     const STORE = "frazo.tworz.send.v1";
-    let blocklist = null;
     let state = { due: "", signature: "", sent: null }; // sent = {assignmentId, itemsKey} of the last link made
     let made = null; // {link, key, due, signature} on screen
     let asked = null; // the "Zmień" answer: "same" | "new"
@@ -268,20 +267,14 @@
       BAD_DATE: "Wybierz termin.",
     };
 
-    async function blocklistEntries() {
-      if (blocklist) return blocklist;
-      try {
-        const doc = await (await fetch("data/blocklist.json")).json();
-        blocklist = [...(doc.en || []), ...(doc.pl || [])];
-      } catch { blocklist = null; }
-      return blocklist;
-    }
+    // the copy app.js loaded (one fetch); null when it failed, and then no link is made (makeLink says so)
+    const blocklistEntries = async () => (window.frazoDraft ? window.frazoDraft.blocklist() : null);
 
     /** The list, the date and the signature are what the author sees; the link is made only from them. */
     function refreshForm() {
       const n = draft().length;
       $("wysylka").hidden = n === 0 && !made;
-      $("send-count").textContent = n ? `Do Zadania wejdzie ${n} ${n === 1 ? "pozycja" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "pozycje" : "pozycji"} z listy.`
+      $("send-count").textContent = n ? `Do Zadania wejdzie ${n} ${plural(n, "pozycja", "pozycje", "pozycji")} z listy.`
         : "Lista jest pusta.";
       const sig = clean($("signature").value);
       $("signature-count").textContent = `${[...sig].length} / ${MAX_SIGNATURE} znaków`;
@@ -486,8 +479,8 @@
     import { readPasted, splitMessages } from "./results.js";
     import { plDate } from "./link.js";
     import { qrSvg } from "./qr.js";
+    import { $, plural } from "./dom.js";
 
-    const $ = (id) => document.getElementById(id);
     const now = () => new Date().toISOString();
     const storage = (() => { try { return window.localStorage; } catch { return null; } })();
     let { state, storageOk } = loadState(storage);
@@ -516,7 +509,6 @@
       $("storage-off").hidden = storageOk;
     }
 
-    const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
 
     function groupOptions(select, selected) {
       select.replaceChildren(h("option", { value: "" }, "Bez grupy"),

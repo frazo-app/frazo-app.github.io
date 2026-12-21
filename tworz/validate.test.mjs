@@ -215,18 +215,43 @@ test("a removed content word stays removed and the sentence warns", () => {
 
 // ---------------------------------------------------------------- fix by request (D34)
 
-test("a pasted fix replaces exactly the requested lines: same English first, then in order; extra lines are added and marked", () => {
-  const entries = [
-    { id: 1, en: "pencil", pl: "" },
-    { id: 2, en: "frisbee", pl: "" },
-    { id: 3, en: "My cousin plays on the big swing in the park", pl: "Mój kuzyn bawi się na dużej huśtawce w parku" },
-    { id: 4, en: "doctor", pl: "lekarz" },
-  ];
-  const fix = "```\nmy cousin is on the swing | mój kuzyn jest na huśtawce\nfrisbee | frisbee\nslide | zjeżdżalnia\n```";
+const COUSIN = { id: 3, en: "My cousin plays on the big swing in the park", pl: "Mój kuzyn bawi się na dużej huśtawce w parku" };
+
+test("a pasted fix replaces exactly the requested lines: same English first, then in order when the counts agree", () => {
+  const entries = [{ id: 1, en: "pencil", pl: "" }, { id: 2, en: "frisbee", pl: "" }, COUSIN, { id: 4, en: "doctor", pl: "lekarz" }];
+  const fix = "```\nmy cousin is on the swing | mój kuzyn jest na huśtawce\nfrisbee | frisbee\n```";
   const out = mergeFix(entries, [2, 3], fix, newId);
   assert.deepEqual(out.map((e) => [e.en, e.pl]), [
-    ["pencil", ""], ["frisbee", "frisbee"], ["my cousin is on the swing", "mój kuzyn jest na huśtawce"], ["doctor", "lekarz"],
-    ["slide", "zjeżdżalnia"]]);
-  assert.deepEqual(out.map((e) => e.origin ?? null), [null, "fix", "fix", null, "fix-extra"]);
-  assert.deepEqual(out.map((e) => e.id).slice(0, 4), [1, 2, 3, 4], "replaced lines keep their place and id");
+    ["pencil", ""], ["frisbee", "frisbee"], ["my cousin is on the swing", "mój kuzyn jest na huśtawce"], ["doctor", "lekarz"]]);
+  assert.deepEqual(out.map((e) => e.origin ?? null), [null, "fix", "fix", null]);
+  assert.deepEqual(out.map((e) => e.id), [1, 2, 3, 4], "replaced lines keep their place and id");
+});
+
+test("a pasted fix with more or fewer unmatched lines than requested never overwrites by position: they are added and marked", () => {
+  const extra = "```\nmy cousin is on the swing | mój kuzyn jest na huśtawce\nfrisbee | frisbee\nslide | zjeżdżalnia\n```";
+  const a = mergeFix([{ id: 2, en: "frisbee", pl: "" }, COUSIN], [2, 3], extra, newId);
+  assert.deepEqual(a.map((e) => [e.en, e.origin ?? null]), [["frisbee", "fix"], [COUSIN.en, null],
+    ["my cousin is on the swing", "fix-extra"], ["slide", "fix-extra"]]);
+  // requested [A, B, C]; the chat drops A and shortens B and C: B' must not land on A
+  const entries = [
+    { id: 1, en: "glue stick", pl: "" },
+    { id: 2, en: "My new pencil case is on the big desk", pl: "Mój piórnik" },
+    { id: 3, en: "My sister has got a very big red bag", pl: "Moja siostra ma torbę" },
+  ];
+  const fix = "```\nmy pencil case is here | mój piórnik jest tutaj\nmy sister has a red bag | moja siostra ma czerwoną torbę\n```";
+  const out = mergeFix(entries, [1, 2, 3], fix, newId);
+  assert.deepEqual(out.slice(0, 3), entries, "the requested lines stay as they were");
+  assert.deepEqual(out.slice(3).map((e) => [e.en, e.origin]), [["my pencil case is here", "fix-extra"],
+    ["my sister has a red bag", "fix-extra"]]);
+});
+
+// ---------------------------------------------------------------- the Import prompt states the limits the page marks
+
+test("import-prompt.txt states the English and Polish length limits the page marks", async () => {
+  const { MAX_EN, MAX_PL, MAX_ITEMS, MAX_WORDS } = await import("./validate.js");
+  const prompt = readFileSync(join(here, "import-prompt.txt"), "utf8");
+  assert.match(prompt, new RegExp(`[Aa]ngielski[^\n]*najwyżej ${MAX_EN} znaków`));
+  assert.match(prompt, new RegExp(`[Pp]olski[^\n]*najwyżej ${MAX_PL}`));
+  assert.match(prompt, new RegExp(`najwyżej ${MAX_WORDS} słów`));
+  assert.match(prompt, new RegExp(`Najwyżej ${MAX_ITEMS} linii`));
 });

@@ -390,8 +390,10 @@ export const fixable = (s) => s.reasons.length > 0 && !s.reasons.some((r) => NOT
 
 /**
  * A pasted fix answer replaces the requested lines (ids), keeping their place: a fix line with the same English text
- * first, then the rest in order (03: a shortened sentence no longer matches its old text). A requested line the chat
- * left out stays as it was. Fix lines left over are added at the end, origin "fix-extra".
+ * first, then the rest in order (03: a shortened sentence no longer matches its old text), but only when as many fix
+ * lines as requested lines are left unmatched. Otherwise the chat dropped or added a line and the order no longer says
+ * which line is which: the unmatched requested lines stay as they were and the unmatched fix lines are added at the end,
+ * origin "fix-extra" ("dodane z poprawki"). Same rule as scripts/agent/import_prompt_check.py merge.
  */
 export function mergeFix(entries, requestedIds, fixText, newId) {
   const fixes = parseText(fixText).filter((l) => !l.stray).map((l) => ({ en: l.en, pl: l.pl }));
@@ -402,11 +404,9 @@ export function mergeFix(entries, requestedIds, fixText, newId) {
     const k = fixes.findIndex((f, i) => !used.has(i) && itemKey(f.en) === itemKey(e.en));
     if (k >= 0) { used.add(k); by.set(e.id, fixes[k]); }
   }
-  for (const e of requested) {
-    if (by.has(e.id)) continue;
-    const k = fixes.findIndex((_, i) => !used.has(i));
-    if (k >= 0) { used.add(k); by.set(e.id, fixes[k]); }
-  }
+  const restReq = requested.filter((e) => !by.has(e.id));
+  const restFix = fixes.map((_, i) => i).filter((i) => !used.has(i));
+  if (restReq.length === restFix.length) restReq.forEach((e, j) => { used.add(restFix[j]); by.set(e.id, fixes[restFix[j]]); });
   const out = entries.map((e) => by.has(e.id) ? { id: e.id, en: by.get(e.id).en, pl: by.get(e.id).pl, origin: "fix" } : e);
   fixes.forEach((f, i) => { if (!used.has(i)) out.push({ id: newId(), en: f.en, pl: f.pl, origin: "fix-extra" }); });
   return out;

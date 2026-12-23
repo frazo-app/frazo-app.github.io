@@ -315,14 +315,15 @@ export function validate(lines, data) {
 
 /**
  * What the child gets for an Own item: "card" = a word card, the name of one thing ("sharpener", "pencil case"): one
- * word, or 2-3 words with none on the function-word list and at least one that is not a course word; "tiles" = the
+ * word, or 2-3 words with none on the function-word list and at least one that is not a course word (the -s form of one
+ * counts as one: "apples"); "tiles" = the
  * sentence exercise, everything else ("catch a ball", "red apple"). The wire form (kind) does not depend on it.
  */
 export function ownShape(en, data) {
   const t = voskTokens(en);
   if (words(clean(en)).length === 1) return "card";
   if (t.length > MAX_WORD_CARD || t.some((w) => data.functionWords.has(w))) return "tiles";
-  return t.some((w) => !data.words.has(w)) ? "card" : "tiles";
+  return t.some((w) => !data.words.has(itemKey(courseWordOf(w, data)))) ? "card" : "tiles";
 }
 
 // ---------------------------------------------------------------- a sentence's content words

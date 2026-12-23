@@ -229,6 +229,7 @@ test("vectors.json: every BLOCKLISTED link has a blocked text, every accepted Ow
 test("an Own item is a card or tiles by the shape table", () => {
   for (const [en, shape] of [["pencil case", "card"], ["sharpener", "card"], ["glue stick", "card"], ["catch a ball", "tiles"],
     ["don't worry", "tiles"], ["Don’t worry!", "tiles"], ["I like cats", "tiles"], ["red apple", "tiles"],
+    ["red apples", "tiles"], ["pencil cases", "card"],
     ["The rabbit is fast", "tiles"]]) {
     const s = one(en, "polski");
     assert.deepEqual([en, s.status, s.shape], [en, "own", shape]);

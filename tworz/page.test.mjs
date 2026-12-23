@@ -410,7 +410,7 @@ test("07: no Group and no data works; a made link goes into the history; three m
     const { root } = await b.send("DOM.getDocument");
     const { nodeId } = await b.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#load-backup" });
     await b.send("DOM.setFileInputFiles", { nodeId, files: [path] });
-    await wait(400);
+    for (let i = 0; i < 100 && !(await b.evaluate(`document.getElementById('backup-status').textContent`)); i++) await wait(100);
     assert.deepEqual(await b.evaluate(TABLE), table, "restored exactly");
     assert.match(await b.evaluate(`document.getElementById('group-list').innerText`), /4b · angielski/);
     // loading it twice does not duplicate

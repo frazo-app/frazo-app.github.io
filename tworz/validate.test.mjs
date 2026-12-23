@@ -29,7 +29,7 @@ import { gunzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
-import { makeData, validate, R, clean, blocked, expandSentences, fixRequest, mergeFix } from "./validate.js";
+import { makeData, validate, R, clean, blocked, addSentenceWords, dropAutoWords, fixRequest, mergeFix } from "./validate.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const readJson = (p) => JSON.parse(readFileSync(join(here, p), "utf8"));
@@ -118,9 +118,6 @@ test("a heading line (# Unit 1) is kept in place, has no status and is not an it
   assert.deepEqual(st.map((s) => s.status), ["none", "course", "none", st[3].status]);
   assert.deepEqual(st[0].reasons, []);
   assert.equal(fixRequest(lines, st), null);
-  // a long heading is never read as a sentence (D26 adds no words before it)
-  const e = expandSentences([{ id: 1, en: "Unit 7 At the zoo today", pl: "", heading: true }], DATA, () => 99);
-  assert.equal(e.length, 1);
   // a fix answer keeps the headings of the list and adds none of its own
   const merged = mergeFix([{ id: 1, en: "Unit 1", pl: "", heading: true }, { id: 2, en: "glue stick", pl: "" }], [2],
     "# Unit 1\nglue stick | klej", () => 9);
@@ -227,29 +224,47 @@ test("vectors.json: every BLOCKLISTED link has a blocked text, every accepted Ow
   assert.ok(n > 20, `vectors used: ${n}`);
 });
 
-// ---------------------------------------------------------------- a sentence adds its content words (D26)
+// ---------------------------------------------------------------- card or tiles (ticket 23, D38)
+
+test("an Own item is a card or tiles by the shape table", () => {
+  for (const [en, shape] of [["pencil case", "card"], ["sharpener", "card"], ["glue stick", "card"], ["catch a ball", "tiles"],
+    ["don't worry", "tiles"], ["Don’t worry!", "tiles"], ["I like cats", "tiles"], ["red apple", "tiles"],
+    ["red apples", "tiles"], ["pencil cases", "card"], ["yes I do", "card"],
+    ["The rabbit is fast", "tiles"]]) {
+    const s = one(en, "polski");
+    assert.deepEqual([en, s.status, s.shape], [en, "own", shape]);
+  }
+  assert.equal(one("pencil").shape, null, "a course item keeps the shape the course gives it");
+});
+
+// ---------------------------------------------------------------- a sentence and its words (ticket 23, D38)
 
 let nextId = 100;
 const newId = () => ++nextId;
 
-test("a sentence adds its content words right before it, the course and the list decide the units", () => {
-  const sent = { id: 1, en: "I have got a pencil case.", pl: "Mam piórnik." };
-  const out = expandSentences([sent], DATA, newId);
-  assert.deepEqual(out.map((e) => e.en), ["have", "pencil", "case", "I have got a pencil case."]);
-  assert.deepEqual(out.slice(0, 3).map((e) => [e.origin, e.parent]), [["sentence", 1], ["sentence", 1], ["sentence", 1]]);
-  const withCase = expandSentences([{ id: 2, en: "pencil case", pl: "piórnik" }, sent], DATA, newId);
-  assert.deepEqual(withCase.map((e) => e.en), ["pencil case", "have", "I have got a pencil case."]);
-  assert.deepEqual(expandSentences(withCase, DATA, newId).map((e) => e.en), withCase.map((e) => e.en), "stable");
-  const sandw = expandSentences([{ id: 3, en: "I've got two sandwiches.", pl: "Mam dwie kanapki." }], DATA, newId);
-  assert.deepEqual(sandw.map((e) => e.en), ["two", "sandwich", "I've got two sandwiches."]);
+test("a sentence alone is accepted; its words off the list are only offered", () => {
+  const s = one("The rabbit is fast", "Królik jest szybki");
+  assert.equal(s.status, "own");
+  assert.deepEqual(s.reasons, []);
+  assert.deepEqual(s.missing, ["rabbit", "fast"]);
+  const list = validate([{ en: "pencil case", pl: "piórnik" }, { en: "I have got a pencil case.", pl: "Mam piórnik." }], DATA);
+  assert.deepEqual(list[1].missing, ["have"], "a word pair on the list is one unit");
+  assert.deepEqual(one("I've got two sandwiches.", "Mam dwie kanapki.").missing, ["two", "sandwich"]);
 });
 
-test("a removed content word stays removed and the sentence warns", () => {
-  const sent = { id: 1, en: "I have got a pencil case.", pl: "Mam piórnik.", dismissed: ["case"] };
-  const out = expandSentences([sent], DATA, newId);
-  assert.deepEqual(out.map((e) => e.en), ["have", "pencil", "I have got a pencil case."]);
-  assert.deepEqual(validate(out, DATA)[2].missing, ["case"]);
-  assert.equal(validate(out, DATA)[2].status, "own", "a warning, not a refusal");
+test("the author adds a sentence's words: right before it, once, the rest of the list as it was", () => {
+  const list = [{ id: 1, en: "ruler", pl: "" }, { id: 2, en: "The rabbit is fast", pl: "Królik jest szybki" }, { id: 3, en: "desk", pl: "" }];
+  const out = addSentenceWords(list, 2, DATA, newId);
+  assert.deepEqual(out.map((e) => e.en), ["ruler", "rabbit", "fast", "The rabbit is fast", "desk"]);
+  assert.deepEqual(validate(out, DATA)[3].missing, []);
+  assert.deepEqual(addSentenceWords(out, 2, DATA, newId), out);
+});
+
+test("a draft saved before ticket 23 opens without the words the page had added; touched ones stay", () => {
+  const sent = { id: 1, en: "I have got a pencil case.", pl: "Mam piórnik.", dismissed: ["have"] };
+  const auto = (id, en, pl = "") => ({ id, en, pl, origin: "sentence", parent: 1 });
+  const out = dropAutoWords([auto(2, "pencil"), auto(3, "case", "futerał"), auto(4, "ruler"), sent, { id: 5, en: "desk", pl: "" }], DATA);
+  assert.deepEqual(out.map((e) => e.en), ["case", "ruler", "I have got a pencil case.", "desk"]);
 });
 
 // ---------------------------------------------------------------- fix by request (D34)

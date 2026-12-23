@@ -2,7 +2,7 @@
 // the draft kept in this browser. Every rule is in validate.js; this file only reads, renders and stores.
 // Only this site's own static files are fetched (data/, import-prompt.txt); nothing is sent anywhere.
 import {
-  makeData, validate, parseText, expandSentences, fixRequest, fixable, mergeFix, clean, R,
+  makeData, validate, parseText, addSentenceWords, dropAutoWords, fixRequest, fixable, mergeFix, clean, contentWords, R,
 } from "./validate.js";
 import { $, plural } from "./dom.js";
 
@@ -11,7 +11,7 @@ const STORE_KEY = "frazo.tworz.draft.v1";
 let data = null; // makeData(...) once course, blocklist and function words are in
 let voskText = null; // the Vosk list, loaded after the first paste (about 0.5 MB gzipped)
 let voskLoading = null;
-let entries = []; // {id, en, pl, stray?, heading?, raw?, origin?, parent?, dismissed?}
+let entries = []; // {id, en, pl, stray?, heading?, raw?, origin?} (before ticket 23 also parent, dismissed)
 let requested = []; // ids in the last copied fix request
 let nextId = 1;
 let statuses = [];
@@ -86,10 +86,9 @@ function showError(msg) {
 
 // ---------------------------------------------------------------- the list
 
-/** Re-run D26 and the validator over the whole list, render, store. */
+/** Re-run the validator over the whole list, render, store. */
 function refresh() {
   if (data) {
-    entries = expandSentences(entries, data, newId);
     statuses = validate(entries, data);
   }
   render();
@@ -129,14 +128,16 @@ function splitOne(text) {
 }
 
 function removeEntry(id) {
-  const e = entries.find((x) => x.id === id);
-  if (!e) return;
-  if (e.origin === "sentence" && e.parent != null) {
-    const parent = entries.find((x) => x.id === e.parent);
-    if (parent) parent.dismissed = [...(parent.dismissed || []), e.en];
-  }
   entries = entries.filter((x) => x.id !== id);
   refresh();
+}
+
+function addWords(id) {
+  const before = entries.length;
+  entries = addSentenceWords(entries, id, data, newId);
+  const n = entries.length - before;
+  refresh();
+  $("check-status").textContent = `Dodano ze zdania ${n} ${plural(n, "słowo", "słowa", "słów")}.`;
 }
 
 function applySplit(id, split) {
@@ -193,7 +194,7 @@ function render() {
   if (keep) document.querySelector(`[data-key="${CSS.escape(keep)}"]`)?.focus();
 }
 
-/** A heading of the answer ("Unit 1"): not an item; the send step keeps a unit in one Assignment (ticket 21). */
+/** A heading of the answer ("Unit 1"): not an item, only a title in the list. */
 function renderHeading(e) {
   return el("li", { class: "row is-heading" }, el("h3", { class: "unit", text: e.en }),
     el("div", { class: "actions" }, el("button", {
@@ -224,21 +225,26 @@ function renderRow(e, s, n) {
       "aria-label": `Podziel ${s.split.word} na ${s.split.to}`, onclick: () => applySplit(e.id, s.split),
     }));
   }
+  if (s.missing?.length) {
+    actions.append(el("button", {
+      type: "button", class: "act act-words", "data-key": `${e.id}:words`, text: "Dodaj słowa",
+      "aria-label": `Dodaj do listy słowa ze zdania: ${s.missing.join(", ")}`, onclick: () => addWords(e.id),
+    }));
+  }
   actions.append(el("button", {
     type: "button", class: "act", "data-key": `${e.id}:del`, text: "Usuń", "aria-label": `Usuń pozycję ${n}: ${e.en}`,
     onclick: () => removeEntry(e.id),
   }));
   const notes = [];
   if (s.reasons.length) notes.push(el("span", { class: "why", text: s.reasons.join("; ") }));
-  if (e.origin === "sentence") notes.push(el("span", { class: "from", text: "dodane ze zdania" }));
+  if (e.origin === "words" || e.origin === "sentence") notes.push(el("span", { class: "from", text: "dodane ze zdania" }));
   if (e.origin === "fix-extra") notes.push(el("span", { class: "from", text: "dodane z poprawki" }));
-  if (s.missing?.length) {
-    notes.push(el("span", { class: "warn", text: `bez słowa ze zdania: ${s.missing.join(", ")} (dziecko go nie pozna)` }));
-  }
+  if (s.status !== "fix" && s.shape === "tiles") notes.push(el("span", { class: "from", text: "z kafelkami" }));
+  if (s.missing?.length) notes.push(el("span", { class: "from", text: `słowa spoza listy: ${s.missing.join(", ")}` }));
   const note = notes.length ? el("p", { class: "note" }) : null;
   notes.forEach((x, k) => { if (k) note.append(" · "); note.append(x); });
   return el("li", {
-    class: `row${isFix ? " is-fix" : ""}${e.origin === "sentence" ? " is-added" : ""}`,
+    class: `row${isFix ? " is-fix" : ""}`,
   }, el("span", { class: `chip ${chipClass}`, text: chipText }), enInput, plInput, actions, note);
 }
 
@@ -328,6 +334,7 @@ async function start() {
   try {
     base = await loadBase();
     rebuildData();
+    entries = dropAutoWords(entries, data);
   } catch {
     showError("Nie udało się wczytać danych strony. Otwórz ją pod adresem frazo-app.github.io/tworz/ i odśwież.");
     return;
@@ -364,10 +371,9 @@ $("clear-all").addEventListener("click", () => {
 window.frazoDraft = {
   // the blocklist entries (en + pl) this page already loaded; null when it could not be loaded (no link then)
   blocklist: () => loadBase().then((b) => [...(b.blocklist.en || []), ...(b.blocklist.pl || [])], () => null),
+  // how many tiles the preview draws for a sentence: its words that count
+  tiles: (en) => contentWords(en, data).length,
   items: () => entries.map((e, i) => ({ ...e, ...statuses[i] })).filter((x) => x.status === "course" || x.status === "own"),
-  // ticket 21: the same items with the headings between them, in list order (link.js packAssignments)
-  units: () => entries.map((e, i) => ({ ...e, ...statuses[i] }))
-    .filter((x) => x.heading || x.status === "course" || x.status === "own"),
 };
 
 start();

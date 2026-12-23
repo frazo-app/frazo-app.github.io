@@ -95,8 +95,16 @@ test("the page at 360 and 1280 px: checked list, no horizontal scroll, labels, n
     assert.match(row("Hogwarts")[2], /imię/);
     assert.match(row("My new pencil case is on desk")[2], /skróć do 6 słów/);
     assert.match(row("glue stick")[2], /brak polskiego/);
-    assert.equal(row("have")[2], "dodane ze zdania", "a sentence adds its content words");
-    assert.ok(rows.findIndex((r) => r[1] === "have") < rows.findIndex((r) => r[1] === "I have got a pencil case."));
+    // ticket 23: a sentence adds no words by itself; the page offers them, and adding is the author's click
+    assert.equal(row("I have got a pencil case.")[0], "własne");
+    assert.match(row("I have got a pencil case.")[2], /z kafelkami/);
+    assert.match(row("I have got a pencil case.")[2], /spoza listy: have, case$/);
+    assert.equal(rows.some((r) => r[1] === "have"), false);
+    await b.evaluate(`document.querySelector('.act-words').click()`);
+    await b.evaluate(SETTLED);
+    const added = await b.evaluate(ROWS);
+    assert.deepEqual(added.filter((r) => /dodane ze zdania/.test(r[2] || "")).map((r) => r[1]), ["have", "case"]);
+    assert.ok(added.findIndex((r) => r[1] === "have") < added.findIndex((r) => r[1] === "I have got a pencil case."));
 
     // the split offer rewrites the line
     await b.evaluate(`document.querySelector('.act-split').click()`);
@@ -104,7 +112,7 @@ test("the page at 360 and 1280 px: checked list, no horizontal scroll, labels, n
     assert.ok((await b.evaluate(ROWS)).some((r) => r[1] === "school bag"), "split applied");
 
     assert.equal(await b.evaluate(`document.getElementById('fix-form').offsetParent`), null, "no fix box before a request");
-    assert.doesNotMatch(row("My new pencil case is on desk")[2], /bez słowa/, "a sentence to fix lists no missing words");
+    assert.doesNotMatch(row("My new pencil case is on desk")[2], /spoza listy/, "a sentence to fix lists no missing words");
     // labels on every field
     const unlabelled = await b.evaluate(`[...document.querySelectorAll('input, textarea')].filter((f) => !f.closest('[hidden]')
       && !f.getAttribute('aria-label') && !(f.id && document.querySelector('label[for="' + f.id + '"]'))).map((f) => f.outerHTML)`);
@@ -402,7 +410,7 @@ test("07: no Group and no data works; a made link goes into the history; three m
     const { root } = await b.send("DOM.getDocument");
     const { nodeId } = await b.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#load-backup" });
     await b.send("DOM.setFileInputFiles", { nodeId, files: [path] });
-    await wait(400);
+    for (let i = 0; i < 100 && !(await b.evaluate(`document.getElementById('backup-status').textContent`)); i++) await wait(100);
     assert.deepEqual(await b.evaluate(TABLE), table, "restored exactly");
     assert.match(await b.evaluate(`document.getElementById('group-list').innerText`), /4b · angielski/);
     // loading it twice does not duplicate
@@ -448,73 +456,83 @@ test("07: no Group and no data works; a made link goes into the history; three m
 
 // ---------------------------------------------------------------- ticket 21: a long list with unit headings
 
-test("21: 60 words in 3 units become 2 Assignments of whole units, each with its link, QR and card; no visible limit", { skip: !BROWSER && "no Chrome/Edge" }, async () => {
+test("24: 60 words in 3 units are one Assignment: one link, one card, no code; over 150 the page says so", { skip: !BROWSER && "no Chrome/Edge" }, async () => {
   const { decode } = await import("./link.js");
   const course = JSON.parse(readFileSync(join(SITE, "tworz/data/course.json"), "utf8"));
-  const words = course.items.filter((x) => x.k === "w" && /^[a-z]{4,}$/.test(x.en)).slice(0, 60).map((x) => `${x.en} | słowo ${x.id}`);
-  const answer = ["```", "# Unit 1", ...words.slice(0, 22), "# Unit 2", ...words.slice(22, 38), "# Unit 3", ...words.slice(38), "```"].join("\n");
+  const all = course.items.filter((x) => x.k === "w" && /^[a-z]{4,}$/.test(x.en)).map((x) => `${x.en} | słowo ${x.id}`);
+  const own = Array.from({ length: 30 }, (_, i) => `sharpener ${["red", "blue", "green", "black", "white", "big"][i % 6]} ${["one", "two", "three", "four", "five"][Math.floor(i / 6)]} | temperówka ${i}`);
+  const answer = ["# Unit 1", ...all.slice(0, 22), "# Unit 2", ...own, "# Unit 3", ...all.slice(22, 30)].join("\n");
   const server = await serve();
   const origin = `http://127.0.0.1:${server.address().port}`;
   const b = await browser();
+  const fresh = async (text, saved = {}) => {
+    await b.evaluate(`localStorage.clear(); for (const [k, v] of Object.entries(${JSON.stringify(saved)})) localStorage.setItem(k, JSON.stringify(v))`);
+    await b.send("Page.reload");
+    await wait(800);
+    if (text) await b.evaluate(`(() => { const t = document.getElementById('paste-ai'); t.value = ${JSON.stringify(text)}; t.form.requestSubmit(); })()`);
+    await b.evaluate(SETTLED);
+    await wait(200);
+  };
+  const pages = async () => ((Buffer.from((await b.send("Page.printToPDF", { paperWidth: 8.27, paperHeight: 11.69, preferCSSPageSize: true })).data, "base64"))
+    .toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
   try {
     await b.send("Runtime.enable");
     await page(b, origin, 1280);
-    await b.evaluate(`(() => { const t = document.getElementById('paste-ai'); t.value = ${JSON.stringify(answer)}; t.form.requestSubmit(); })()`);
-    await b.evaluate(SETTLED);
-    await wait(200);
+    await fresh(answer);
     assert.deepEqual(await b.evaluate(`[...document.querySelectorAll('#rows .is-heading h3')].map((h) => h.textContent)`), ["Unit 1", "Unit 2", "Unit 3"]);
-    assert.equal(await b.evaluate(`window.frazoDraft.items().length`), 60);
-    assert.equal(await b.evaluate(`document.querySelector('.list-head .count').textContent`), "60 pozycji");
-    assert.doesNotMatch(await b.evaluate(`document.body.innerText`), /\b40\b/, "no limit shown");
-    assert.equal(await b.evaluate(`document.getElementById('send-count').textContent`), "Słówek jest 60, więc są 2 Zadania: dziecko może mieć oba naraz.");
+    assert.equal(await b.evaluate(`document.getElementById('send-count').textContent`), "Do Zadania wejdzie 60 pozycji z listy.");
     await b.evaluate(SET("signature", "Pani Ania"));
-    const [link1, msg] = await b.evaluate(MAKE);
-    assert.ok(link1, `no link: ${msg}`);
-    const out = await b.evaluate(`[...document.querySelectorAll('#wysylka .send-out')].map((o) => [o.querySelector('h3').textContent,
-      o.querySelector('input').value, o.hidden])`);
-    assert.deepEqual(out.map((o) => [o[0], o[2]]), [["Zadanie 1 z 2: Unit 1-2", false], ["Zadanie 2 z 2: Unit 3", false]]);
-    const [a, c] = out.map((o) => decode(o[1]));
-    assert.deepEqual([a.items.length, c.items.length], [38, 22]);
-    assert.notEqual(a.assignmentId, c.assignmentId);
-    assert.deepEqual([a.signature, c.signature, a.due === c.due], ["Pani Ania", "Pani Ania", true]);
-    const cards = await b.evaluate(`[...document.querySelectorAll('#wysylka .print-card')].map((k) => [k.querySelector('.pc-part').textContent,
-      k.querySelectorAll('.pc-list li').length, k.querySelectorAll('.pc-code svg path').length])`);
-    assert.deepEqual(cards, [["Unit 1-2", 38, 1], ["Unit 3", 22, 1]]);
-    assert.equal(await b.evaluate(`document.querySelectorAll('[id]').length === new Set([...document.querySelectorAll('[id]')].map((e) => e.id)).size`), true, "no duplicate ids");
-    // print: one card per sheet
-    const pdf = Buffer.from((await b.send("Page.printToPDF", { paperWidth: 8.27, paperHeight: 11.69, preferCSSPageSize: true })).data, "base64");
-    assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length, 2);
-    // the same list again with a new date keeps both ids (Zmień: "to samo zadanie")
+    const [link, msg] = await b.evaluate(MAKE);
+    assert.ok(link, `no link: ${msg}`);
+    assert.equal(decode(link).items.length, 60);
+    assert.deepEqual(await b.evaluate(`[document.querySelectorAll('.send-out').length, document.querySelectorAll('.print-card').length,
+      document.querySelectorAll('#pc-list li').length]`), [1, 1, 60]);
+    // too long for a code: no code on the page or the card, the link stays, nobody is told to divide the list
+    assert.deepEqual(await b.evaluate(`[document.getElementById('qr-too-long').hidden, document.getElementById('pc-qr').hidden,
+      document.querySelectorAll('#pc-code svg').length, document.getElementById('pc-no-qr').hidden]`), [false, true, 0, false]);
+    assert.equal(await b.evaluate(`[...document.querySelectorAll('#group-list button')].some((x) => /kod QR/.test(x.textContent))`), false, "no code in the history either");
+    assert.doesNotMatch(await b.evaluate(`document.body.innerText`), /podziel na|podzieli|kilka Zadań|2 Zadania|część/i);
+
+    // the same list with a new date is the same Assignment
     await b.evaluate(CLICK("change"));
     await b.evaluate(CLICK("change-same"));
     await b.evaluate(SET("due", "2099-01-15"));
-    await b.evaluate(MAKE);
-    const again = await b.evaluate(`[...document.querySelectorAll('#wysylka .send-out input')].map((i) => i.value)`);
-    assert.deepEqual(again.map((l) => decode(l).assignmentId), [a.assignmentId, c.assignmentId]);
-    assert.match(await b.evaluate(`document.getElementById('link-status').textContent`), /Te same zadania/);
-    // a stale link is taken away with its copies
+    assert.equal(decode((await b.evaluate(MAKE))[0]).assignmentId, decode(link).assignmentId);
     await paste(b, "window - okno");
-    assert.equal(await b.evaluate(`document.querySelectorAll('[data-part]').length`), 0);
+    assert.equal(await b.evaluate(`document.getElementById('send-out').hidden`), true, "a stale link is taken away");
+
+    // 150 items: one link, every item on the printed card; 151: said plainly, no link
+    await fresh(all.slice(0, 150).join("\n"));
+    await b.evaluate(SET("signature", "Pani Ania"));
+    assert.equal(decode((await b.evaluate(MAKE))[0]).items.length, 150);
+    const n = await pages();
+    assert.ok(n >= 1 && n <= 3, `${n} pages`);
+    await fresh(all.slice(0, 151).join("\n"));
+    const over = "Na liście jest 151 pozycji, a Zadanie mieści najwyżej 150. Usuń 1 pozycję.";
+    assert.equal(await b.evaluate(`document.getElementById('send-count').textContent`), over);
+    await b.evaluate(SET("signature", "Pani Ania"));
+    assert.deepEqual(await b.evaluate(MAKE), [null, over]);
+
+    // what the version that divided lists saved still opens: the draft (without the words it had added) and the last links
+    await fresh("", {
+      "frazo.tworz.draft.v1": { v: 1, requested: [], entries: [{ id: 1, en: "Unit 1", pl: "", heading: true }, { id: 2, en: "rabbit", pl: "", origin: "sentence", parent: 4 },
+        { id: 4, en: "The rabbit is fast", pl: "Królik jest szybki", origin: "photo", dismissed: ["fast"] }] },
+      "frazo.tworz.send.v1": { due: "2099-01-15", signature: "Pani Ania", sent: [{ assignmentId: "abcd1234", itemsKey: "[1]" }, { assignmentId: "abcd1235", itemsKey: "[2]" }] },
+    });
+    assert.deepEqual(await b.evaluate(`window.frazoDraft.items().map((x) => x.en)`), ["The rabbit is fast"]);
+    const [alone, why] = await b.evaluate(MAKE);
+    assert.ok(alone, `no link: ${why}`);
+    assert.deepEqual(decode(alone).items.map((x) => [x.kind, x.en]), [["sentence", "The rabbit is fast"]]);
+    // the preview shows a sentence as the sentence exercise, one tile per word that counts
+    assert.equal(await b.evaluate(`document.querySelectorAll('#ph-tiles > span').length`), 2);
+    assert.match(await b.evaluate(`document.querySelector('#phone-preview figcaption').textContent`), /Kafelki/);
     if (process.env.FRAZO_SHOTS) {
-      await b.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 900, deviceScaleFactor: 1, mobile: true });
-      await b.evaluate(CLICK("change"));
-      await b.evaluate(CLICK("change-new"));
-      await b.evaluate(`localStorage.clear()`);
-      await b.send("Page.reload");
-      await wait(800);
-      await b.evaluate(`(() => { const t = document.getElementById('paste-ai'); t.value = ${JSON.stringify(answer)}; t.form.requestSubmit(); })()`);
-      await b.evaluate(SETTLED);
-      await b.evaluate(SET("signature", "Pani Ania"));
-      await b.evaluate(MAKE);
       const h = await b.evaluate(`document.documentElement.scrollHeight`);
-      await b.send("Emulation.setDeviceMetricsOverride", { width: 360, height: Math.min(h, 12000), deviceScaleFactor: 1, mobile: true });
+      await b.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: Math.min(h, 4000), deviceScaleFactor: 1, mobile: false });
       await wait(300);
-      writeFileSync(join(process.env.FRAZO_SHOTS, "tworz-21-360.png"), Buffer.from((await b.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
-      await b.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 900, deviceScaleFactor: 1, mobile: true });
-      await wait(300);
+      writeFileSync(join(process.env.FRAZO_SHOTS, "tworz-24-sentence.png"), Buffer.from((await b.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
     }
-    const [sw, iw] = await b.evaluate(`[document.documentElement.scrollWidth, window.innerWidth]`);
-    assert.ok(sw <= iw);
+
     const errors = b.events.filter((e) => e.method === "Runtime.exceptionThrown").map((e) => e.params.exceptionDetails.exception?.description);
     assert.deepEqual(errors, []);
   } finally {

@@ -5,9 +5,9 @@
 // for the same reasons; on top it knows what the checker cannot: the course (tworz/data/course.json, "z kursu"), the
 // Vosk known-word list (tworz/data/vosk-known.txt.gz) with split suggestions, the blocklist (tworz/data/blocklist.json)
 // and the sentence's content words (D26). Limits are formats.md 3.3 (scripts/agent/assignment_link.py). The page only
-// refuses what the app would refuse or fail on; it never decides what the app decides. There is no item limit here
-// (ticket 21): the send step packs a long list into Assignments of at most 40 items (link.js packAssignments), whole
-// units together; a heading line ("# Unit 1") marks a unit and is never an item.
+// refuses what the app would refuse or fail on; it never decides what the app decides. There is no item limit here: the
+// send step checks it (link.js MAX_ITEMS; one list is one Assignment, D39). A heading line ("# Unit 1") is never an item.
+// A sentence needs no word on the list (D38): the words it has beyond the list are only offered.
 
 export const MAX_EN = 30;
 export const MAX_PL = 40;
@@ -244,7 +244,8 @@ export function splitSuggestion(word, vosk) {
 /**
  * Every line at once -> one status each, in order:
  *   {status: "course"|"own"|"fix"|"pending"|"none", reasons: [Polish], kind: "w"|"p"|"s"|null, course: item|null,
- *    split: {word, to}|null, missing: [content words of a sentence not on the list], en, pl (cleaned, no emoji)}
+ *    shape: "card"|"tiles" of an Own item, else null,
+ *    split: {word, to}|null, missing: [content words of a sentence not on the list, an offer], en, pl (cleaned, no emoji)}
  * A line is {en, pl, stray?, heading?, raw?}. "pending" = only the Vosk list is still loading ("sprawdzam"); "none" =
  * a heading, kept in place, no reasons.
  * Rules in the checker's order; the course wins over the Polish, shape and Vosk rules (the app teaches it as it is).
@@ -255,7 +256,7 @@ export function validate(lines, data) {
   const listKeys = new Set(items.map((l) => itemKey(l.en)));
   const onList = new Set(items.map((l) => unitKey(l.en, data)));
   return lines.map((line) => {
-    const s = { status: "fix", reasons: [], kind: null, course: null, split: null, missing: [], en: line.en, pl: line.pl };
+    const s = { status: "fix", reasons: [], kind: null, shape: null, course: null, split: null, missing: [], en: line.en, pl: line.pl };
     if (line.heading) { s.status = "none"; return s; }
     if (line.stray) { s.reasons.push(R.STRAY); return s; }
     const r = s.reasons;
@@ -278,6 +279,7 @@ export function validate(lines, data) {
       s.kind = s.course.k;
     } else {
       s.kind = nw <= MAX_WORD_CARD ? "w" : "s";
+      s.shape = ownShape(en, data);
       if (!pl) r.push(R.NO_PL);
       const cw = contentWords(en, data).length;
       if (nw > MAX_WORDS) r.push(R.longWords(nw));
@@ -309,7 +311,24 @@ export function validate(lines, data) {
   });
 }
 
-// ---------------------------------------------------------------- a sentence's content words (D26)
+// ---------------------------------------------------------------- card or tiles (D38)
+
+/**
+ * What the child gets for an Own item: "card" = a word card, the name of one thing ("sharpener", "pencil case"): one
+ * word, or 2-3 words with none on the function-word list and at least one that is not a course word (the -s form of one
+ * counts as one: "apples"), or 2-3 function words only ("yes I do": nothing to require as a tile); "tiles" = the
+ * sentence exercise, everything else ("catch a ball", "red apple"). The wire form (kind) does not depend on it.
+ */
+export function ownShape(en, data) {
+  const t = voskTokens(en);
+  if (words(clean(en)).length === 1) return "card";
+  if (t.length > MAX_WORD_CARD) return "tiles";
+  const functional = t.filter((w) => data.functionWords.has(w)).length;
+  if (functional) return functional === t.length ? "card" : "tiles";
+  return t.some((w) => !data.words.has(itemKey(courseWordOf(w, data)))) ? "card" : "tiles";
+}
+
+// ---------------------------------------------------------------- a sentence's content words
 
 /** Identity of a unit on the list: the course item it is, else its own text. */
 export function unitKey(en, data) {
@@ -329,7 +348,7 @@ function courseWordOf(tok, data) {
 }
 
 /**
- * The content words of a sentence, as the items D26 adds before it: a run of 3 or 2 words that is a course item or
+ * The content words of a sentence, as the page offers to add them: a run of 3 or 2 words that is a course item or
  * already a line on the list ("pencil case") stays one unit; any other content word is one unit, as its course word.
  */
 export function sentenceUnits(en, data, listKeys = new Set()) {
@@ -350,37 +369,27 @@ export function sentenceUnits(en, data, listKeys = new Set()) {
   return out;
 }
 
-const isSentence = (en, data) => {
-  const c = courseItem(en, data);
-  const nw = words(clean(en)).length;
-  return c ? c.k === "s" : nw > MAX_WORD_CARD && nw <= MAX_WORDS;
-};
+/** The author asked for a sentence's words: the ones not on the list become lines {origin: "words"} right before it. */
+export function addSentenceWords(entries, id, data, newId) {
+  const at = entries.findIndex((e) => e.id === id);
+  if (at < 0) return entries;
+  const { missing } = validate(entries, data)[at];
+  return [...entries.slice(0, at), ...missing.map((en) => ({ id: newId(), en, pl: "", origin: "words" })), ...entries.slice(at)];
+}
 
 /**
- * D26 on the draft: before each sentence, every content word not yet on the list becomes its own line
- * {id, en, pl: "", origin: "sentence", parent}. A word the author removed is in the sentence's `dismissed` and stays
- * out (validate() then lists it in the sentence's `missing`). An untouched added word whose sentence is gone goes too.
+ * A draft saved before ticket 23: the words the page had put before a sentence by itself (origin "sentence") go, unless
+ * the author wrote a Polish text or changed the word.
  */
-export function expandSentences(entries, data, newId) {
-  const ids = new Set(entries.map((e) => e.id));
-  const kept = entries.filter((e) => !(e.origin === "sentence" && !ids.has(e.parent) || (e.origin === "sentence"
-    && e.parent != null && !entries.some((p) => p.id === e.parent && isSentence(p.en, data)) && !e.pl)));
-  const isItem = (e) => !e.stray && !e.heading;
-  const listKeys = new Set(kept.filter(isItem).map((e) => itemKey(e.en)));
-  const present = new Set(kept.filter(isItem).map((e) => unitKey(e.en, data)));
-  const out = [];
-  for (const e of kept) {
-    if (isItem(e) && isSentence(e.en, data)) {
-      for (const u of sentenceUnits(e.en, data, listKeys)) {
-        const k = unitKey(u, data);
-        if (present.has(k) || (e.dismissed || []).includes(u)) continue;
-        present.add(k);
-        out.push({ id: newId(), en: u, pl: "", origin: "sentence", parent: e.id });
-      }
-    }
-    out.push(e);
-  }
-  return out;
+export function dropAutoWords(entries, data) {
+  const parents = new Map(entries.map((e) => [e.id, e]));
+  return entries.filter((e) => {
+    if (e.origin !== "sentence" || e.pl) return true;
+    const parent = parents.get(e.parent);
+    if (!parent) return false;
+    const key = itemKey(e.en);
+    return !sentenceUnits(parent.en, data, new Set([key])).includes(key);
+  });
 }
 
 // ---------------------------------------------------------------- fix by request (D34; the checker's fix/merge)

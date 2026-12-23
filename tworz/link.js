@@ -6,7 +6,7 @@ import { clean, blocked } from "./validate.js";
 import { plural } from "./dom.js";
 
 export const LINK_BASE = "https://frazo-app.github.io/z/";
-export const MAX_ITEMS = 40;
+export const MAX_ITEMS = 150; // D39
 export const MAX_EN = 30;
 export const MAX_PL = 40;
 export const MAX_SIGNATURE = 60;
@@ -245,9 +245,11 @@ export function toAssignmentItems(draft) {
     : { source: "own", kind: x.kind === "s" ? "sentence" : "word", en: x.en, pl: x.pl }));
 }
 
+const keyOf = (it) => (it.source === "course" ? [it.kind, it.id] : [it.kind, clean(it.en).toLowerCase()]);
+
 /** What makes two lists the same Assignment: the items in order (own items by kind and lower-cased English, D27). */
 export function itemsKey(items) {
-  return JSON.stringify(items.map((it) => (it.source === "course" ? [it.kind, it.id] : [it.kind, clean(it.en).toLowerCase()])));
+  return JSON.stringify(items.map(keyOf));
 }
 
 /**
@@ -283,73 +285,22 @@ export function defaultDue(now = new Date()) {
 /** dd.MM.yyyy of a YYYY-MM-DD (the card and the preview). */
 export const plDate = (isoDate) => isoDate.split("-").reverse().join(".");
 
-// ---------------------------------------------------------------- ticket 21: a long list, several Assignments
+// ---------------------------------------------------------------- ticket 24 (D39): one list = one Assignment
 
-const NUMBERED = /^(\D*?)(\d+)(?!\d)/;
-
-/** The name of an Assignment from its units' headings: "Unit 1-3", "My school – Pets", one heading as it is. */
-function unitsName(names) {
-  if (!names.length) return null;
-  if (names.length === 1) return names[0];
-  const first = NUMBERED.exec(names[0]);
-  const last = NUMBERED.exec(names[names.length - 1]);
-  if (first && last && first[1] === last[1]) return `${first[1]}${first[2]}-${last[2]}`;
-  return `${names[0]} – ${names[names.length - 1]}`;
+/** What the page says when the list has over MAX_ITEMS distinct items, else null. The list is never divided. */
+export function tooMany(items) {
+  const n = new Set(items.map((it) => JSON.stringify(keyOf(it)))).size;
+  if (n <= MAX_ITEMS) return null;
+  const over = n - MAX_ITEMS;
+  return `Na liście ${plural(n, "jest", "są", "jest")} ${n} ${plural(n, "pozycja", "pozycje", "pozycji")}, a Zadanie mieści `
+    + `najwyżej ${MAX_ITEMS}. Usuń ${over} ${plural(over, "pozycję", "pozycje", "pozycji")}.`;
 }
 
 /**
- * The checked list, in page order, as Assignments of at most `max` items (formats.md 3.3: 40), named by their units.
- * seq: the list's headings ({heading: true, en}) and items (anything else), in order. A unit is a heading and the items
- * up to the next one; items before the first heading are a unit with no name. Units are packed whole, greedily in
- * order; a unit over `max` is cut into parts of `max` ("Unit 4, część 1"). With no headings at all: parts of `max` in
- * order, "Część 1", "Część 2" (no name when one part is enough). Returns [{name: string|null, items}].
+ * The last link made {assignmentId, itemsKey} from what the browser saved, or null. Ticket 21 saved a list, one entry
+ * per part of a divided list; several parts match no whole list.
  */
-export function packAssignments(seq, max = MAX_ITEMS) {
-  const units = [];
-  let unit = null;
-  for (const x of seq) {
-    if (x.heading) { unit = { name: x.en, items: [] }; units.push(unit); continue; }
-    if (!unit) { unit = { name: null, items: [] }; units.push(unit); }
-    unit.items.push(x);
-  }
-  const full = units.filter((u) => u.items.length);
-  if (!full.some((u) => u.name)) {
-    const items = full.flatMap((u) => u.items);
-    const n = Math.ceil(items.length / max);
-    return Array.from({ length: n }, (_, k) => ({ name: n > 1 ? `Część ${k + 1}` : null, items: items.slice(k * max, (k + 1) * max) }));
-  }
-  const parts = [];
-  let cur = null;
-  const close = () => {
-    if (cur) parts.push({ name: unitsName(cur.names), items: cur.items });
-    cur = null;
-  };
-  for (const u of full) {
-    if (u.items.length > max) {
-      close();
-      const n = Math.ceil(u.items.length / max);
-      for (let k = 0; k < n; k++) {
-        parts.push({ name: u.name ? `${u.name}, część ${k + 1}` : `Część ${k + 1}`, items: u.items.slice(k * max, (k + 1) * max) });
-      }
-      continue;
-    }
-    if (cur && cur.items.length + u.items.length > max) close();
-    cur ??= { names: [], items: [] };
-    if (u.name) cur.names.push(u.name);
-    cur.items.push(...u.items);
-  }
-  close();
-  return parts;
-}
-
-/** The parent app holds at most this many active Assignments (ADR-0075). */
-export const APP_ACTIVE = 3;
-
-/** The one-line note over several Assignments, or null for one. */
-export function partsNote(items, parts) {
-  if (parts <= 1) return null;
-  const head = `Słówek jest ${items}, więc ${plural(parts, "jest", "są", "jest")} ${parts} ${plural(parts, "Zadanie", "Zadania", "Zadań")}`;
-  if (parts === 2) return `${head}: dziecko może mieć oba naraz.`;
-  if (parts === APP_ACTIVE) return `${head}: dziecko może mieć wszystkie trzy naraz.`;
-  return `${head}. Dziecko może mieć naraz najwyżej ${APP_ACTIVE}: kolejne wyślij, gdy skończy któreś z nich.`;
+export function lastSent(saved) {
+  const one = Array.isArray(saved) ? (saved.length === 1 ? saved[0] : null) : saved;
+  return one && one.assignmentId && one.itemsKey ? one : null;
 }

@@ -101,7 +101,7 @@ function addText(text, way) {
   for (const l of lines) {
     entries.push(l.stray ? { id: newId(), en: clean(l.raw), pl: "", stray: true, raw: l.raw }
       : l.heading ? { id: newId(), en: l.en, pl: "", heading: true }
-        : { id: newId(), en: l.en, pl: l.pl, raw: l.raw, origin: way });
+        : { id: newId(), en: l.en, pl: l.pl, raw: l.raw, origin: way, ...(l.gloss && { gloss: l.gloss }) });
   }
   loadVosk();
   refresh();
@@ -137,7 +137,10 @@ function addWords(id) {
   entries = addSentenceWords(entries, id, data, newId);
   const n = entries.length - before;
   refresh();
-  $("check-status").textContent = `Dodano ze zdania ${n} ${plural(n, "słowo", "słowa", "słów")}.`;
+  const at = entries.findIndex((e) => e.id === id);
+  const noPl = statuses.slice(at - n, at).filter((s) => s.reasons.includes(R.NO_PL)).length;
+  $("check-status").textContent = `Dodano ze zdania ${n} ${plural(n, "słowo", "słowa", "słów")}.`
+    + (noPl ? ` Bez polskiego: ${noPl}. Wpisz tłumaczenie albo użyj „Skopiuj prośbę o poprawkę”.` : "");
 }
 
 function applySplit(id, split) {

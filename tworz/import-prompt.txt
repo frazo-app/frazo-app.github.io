@@ -7,6 +7,7 @@ Zasady:
 4. Zdanie: najwyżej 6 słów, najwyżej 4 słowa znaczące (rzeczowniki, czasowniki, przymiotniki), bez imion. Dłuższe skróć tak, żeby nadal było poprawne, albo pomiń. Wzór niedokończony (I've got ..., he can) uzupełnij słówkiem z tych samych stron do całego zdania albo pomiń. Krótkie odpowiedzi (Yes, it is. No, I don't.) zawsze pomiń, nawet gdy są w książce.
 5. Kolejność jak w książce. Przed słówkami każdego rozdziału napisz jego nagłówek tak, jak jest wydrukowany, w osobnej linii zaczynającej się od #, np. # Unit 1. Gdy pod tym poleceniem jest dopisane, którą część wziąć, weź tylko ją.
 6. Każda linia ze słówkiem, zwrotem lub zdaniem: angielski | polski. Angielski najwyżej 30 znaków, polski najwyżej 40 znaków; dłuższe skróć. Bez numerów, punktorów i emoji.
+7. Po zdaniu i po zwrocie z czasownikiem dopisz trzecią kolumnę: każde słowo znaczące z tej linii, dokładnie w tej formie, w jakiej w niej stoi, i jego polskie znaczenie, np. I like carrots. | Lubię marchewki. | like = lubić, carrots = marchewki. Małych słów (I, my, is, the, in, do) tam nie wpisuj. Przy słówkach trzeciej kolumny nie ma.
 
-Zanim odpowiesz, sprawdź każdą linię z zasadami 1-6; linię, która łamie zasadę, popraw albo usuń.
-Odpowiedz jednym blokiem kodu z samymi nagłówkami i liniami „angielski | polski”, bez żadnego tekstu przed nim ani po nim.
+Zanim odpowiesz, sprawdź każdą linię z zasadami 1-7; linię, która łamie zasadę, popraw albo usuń.
+Odpowiedz jednym blokiem kodu z samymi nagłówkami i liniami według zasad 6 i 7, bez żadnego tekstu przed nim ani po nim.

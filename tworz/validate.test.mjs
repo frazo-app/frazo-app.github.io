@@ -312,6 +312,25 @@ test("import-prompt.txt states the English and Polish length limits the page mar
   assert.match(prompt, /# Unit 1/);
   assert.match(prompt, /ears/, "the printed form stays (no singular)");
   assert.match(prompt, /Pomiń też nazwy tematów i gramatyki/, "a real chat listed 'possessive 's' (ticket 25)");
+  assert.match(prompt, /like = lubić, carrots = marchewki/, "the words of a sentence come with their Polish (D42)");
   assert.match(prompt, /krótkie zdania/, "it asks for the pattern sentences too");
   assert.match(prompt, /Krótkie odpowiedzi [^\n]*pomiń/, "Yes, it is. and Yes, she is. share one Polish: not derivable");
+});
+
+test("a sentence's third column gives the Polish of its words when they are added (D42)", () => {
+  let n = 100;
+  const newId = () => n++;
+  const lines = parseText("The dragon likes wizards. | Smok lubi czarodziejów. | dragon = smok, wizards = czarodzieje\na dragon | smok | x\npen | długopis | y");
+  assert.equal(lines[0].pl, "Smok lubi czarodziejów.");
+  assert.deepEqual(lines[0].gloss, [["dragon", "smok"], ["wizards", "czarodzieje"]]);
+  assert.equal(lines[2].gloss, undefined, "a third column without = is dropped");
+  const list = [{ id: 1, en: lines[0].en, pl: lines[0].pl, gloss: lines[0].gloss }, { id: 2, en: "The wizards are scary", pl: "Czarodzieje są straszni" }];
+  const out = addSentenceWords(list, 1, DATA, newId);
+  assert.equal(out.find((e) => e.en === "dragon").pl, "smok");
+  assert.equal(out.find((e) => e.en === "wizards").pl, "czarodzieje");
+  const other = addSentenceWords(list, 2, DATA, newId);
+  assert.equal(other.find((e) => e.en === "wizards").pl, "czarodzieje", "from another sentence's column");
+  assert.equal(other.find((e) => e.en === "scary").pl, "", "no translation given: the author types it");
+  const fixed = mergeFix(list, [1], "The dragon likes wizards | Smok lubi czarodziejów", newId);
+  assert.deepEqual(fixed[0].gloss, list[0].gloss, "a fix without the column keeps the old one");
 });

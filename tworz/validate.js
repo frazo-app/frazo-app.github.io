@@ -113,8 +113,13 @@ export function readLine(n, raw) {
   if (!text) return null;
   const [en0, pl0, hadSep] = splitLine(text);
   const v = { n, raw, en: clean(en0), pl: clean(pl0), stray: false };
-  // a trailing "| emoji" column (the old D30 shape) leaves a second "|": keep the Polish before it
-  if (v.pl.includes("|")) v.pl = clean(v.pl.split("|")[0]);
+  // a third column: the sentence's own words with their Polish (D42); anything else there (an old "| emoji") is dropped
+  if (v.pl.includes("|")) {
+    const [pl, ...rest] = v.pl.split("|");
+    v.pl = clean(pl);
+    const gloss = sentenceGloss(rest.join(","));
+    if (gloss.length) v.gloss = gloss;
+  }
   const letters = [...text].filter((c) => /\p{L}/u.test(c));
   const asciiShare = letters.length ? letters.filter((c) => c.codePointAt(0) < 128).length / letters.length : 0;
   if (clean(text).endsWith(":") || HEADER_WORDS.has(stripChars(v.en.toLowerCase(), " :"))
@@ -122,6 +127,11 @@ export function readLine(n, raw) {
     v.stray = true;
   }
   return v;
+}
+
+/** The third column of a sentence (D42), "like = lubić, carrots = marchewki" -> [["like", "lubić"], ...]. */
+export function sentenceGloss(text) {
+  return text.split(/[,;]/).map((p) => p.split("=").map(clean)).filter((p) => p.length === 2 && p[0] && p[1]);
 }
 
 /** A pasted text -> its lines (items, headings and stray lines), in order. */
@@ -369,12 +379,16 @@ export function sentenceUnits(en, data, listKeys = new Set()) {
   return out;
 }
 
-/** The author asked for a sentence's words: the ones not on the list become lines {origin: "words"} right before it. */
+/**
+ * The author asked for a sentence's words: the ones not on the list become lines {origin: "words"} right before it, with
+ * the Polish the answer gave for them (its own third column first, then another sentence's), else an empty one.
+ */
 export function addSentenceWords(entries, id, data, newId) {
   const at = entries.findIndex((e) => e.id === id);
   if (at < 0) return entries;
   const { missing } = validate(entries, data)[at];
-  return [...entries.slice(0, at), ...missing.map((en) => ({ id: newId(), en, pl: "", origin: "words" })), ...entries.slice(at)];
+  const polish = new Map([entries[at], ...entries].flatMap((e) => e.gloss || []).reverse().map(([en, pl]) => [itemKey(en), pl]));
+  return [...entries.slice(0, at), ...missing.map((en) => ({ id: newId(), en, pl: polish.get(itemKey(en)) || "", origin: "words" })), ...entries.slice(at)];
 }
 
 /**
@@ -414,7 +428,7 @@ export const fixable = (s) => s.reasons.length > 0 && !s.reasons.some((r) => NOT
  * origin "fix-extra" ("dodane z poprawki"). Same rule as scripts/agent/import_prompt_check.py merge.
  */
 export function mergeFix(entries, requestedIds, fixText, newId) {
-  const fixes = parseText(fixText).filter((l) => !l.stray && !l.heading).map((l) => ({ en: l.en, pl: l.pl }));
+  const fixes = parseText(fixText).filter((l) => !l.stray && !l.heading).map((l) => ({ en: l.en, pl: l.pl, gloss: l.gloss }));
   const requested = entries.filter((e) => requestedIds.includes(e.id));
   const used = new Set();
   const by = new Map();
@@ -425,7 +439,9 @@ export function mergeFix(entries, requestedIds, fixText, newId) {
   const restReq = requested.filter((e) => !by.has(e.id));
   const restFix = fixes.map((_, i) => i).filter((i) => !used.has(i));
   if (restReq.length === restFix.length) restReq.forEach((e, j) => { used.add(restFix[j]); by.set(e.id, fixes[restFix[j]]); });
-  const out = entries.map((e) => by.has(e.id) ? { id: e.id, en: by.get(e.id).en, pl: by.get(e.id).pl, origin: "fix" } : e);
-  fixes.forEach((f, i) => { if (!used.has(i)) out.push({ id: newId(), en: f.en, pl: f.pl, origin: "fix-extra" }); });
+  const withGloss = (e, gloss) => gloss ? { ...e, gloss } : e;
+  const out = entries.map((e) => by.has(e.id)
+    ? withGloss({ id: e.id, en: by.get(e.id).en, pl: by.get(e.id).pl, origin: "fix" }, by.get(e.id).gloss || e.gloss) : e);
+  fixes.forEach((f, i) => { if (!used.has(i)) out.push(withGloss({ id: newId(), en: f.en, pl: f.pl, origin: "fix-extra" }, f.gloss)); });
   return out;
 }

@@ -5,9 +5,10 @@
 // for the same reasons; on top it knows what the checker cannot: the course (tworz/data/course.json, "z kursu"), the
 // Vosk known-word list (tworz/data/vosk-known.txt.gz) with split suggestions, the blocklist (tworz/data/blocklist.json)
 // and the sentence's content words (D26). Limits are formats.md 3.3 (scripts/agent/assignment_link.py). The page only
-// refuses what the app would refuse or fail on; it never decides what the app decides.
+// refuses what the app would refuse or fail on; it never decides what the app decides. There is no item limit here
+// (ticket 21): the send step packs a long list into Assignments of at most 40 items (link.js packAssignments), whole
+// units together; a heading line ("# Unit 1") marks a unit and is never an item.
 
-export const MAX_ITEMS = 40;
 export const MAX_EN = 30;
 export const MAX_PL = 40;
 export const MAX_WORDS = 6; // OWN_SENTENCE_WORDS[1]
@@ -22,7 +23,6 @@ export const R = {
   EMOJI: "emoji: usuń",
   NAME: "imię: usuń imiona",
   DUP: "powtórka: usuń",
-  OVER: `ponad ${MAX_ITEMS} pozycji: usuń`,
   BLOCKED: "niedozwolone słowo",
   STRAY: "to nie jest linia EN | PL",
   // page only (the checker knows no course, no Vosk list)
@@ -36,7 +36,7 @@ export const R = {
 };
 
 // Reasons the fix request leaves out: nothing to repair in the chat, the page drops these lines itself.
-const NOT_FIXABLE = new Set([R.DUP, R.OVER]);
+const NOT_FIXABLE = new Set([R.DUP]);
 
 // ---------------------------------------------------------------- text (formats.md section 1, assignment_link.clean)
 
@@ -74,6 +74,7 @@ export const words = (en) => en.split(" ").filter(Boolean);
 const SKIP = /^\s*(```.*|\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?)\s*$/;
 const LEAD = /^\s*(?:\d{1,3}\s*[.)]\s+|[-*•·]\s+)/;
 const DECOR = /\*\*|__|`/g;
+const HEADING = /^#{1,6}\s*(.*?)[\s#]*$/;
 const SEPARATORS = ["|", "\t", " - ", " – ", " — ", "=", ":"];
 const HEADER_WORDS = new Set(["en", "pl", "english", "polish", "polski", "angielski", "angielskie", "polskie", "słowo",
   "slowo", "word", "words", "słówko", "słówka", "znaczenie", "tłumaczenie", "translation", "zdanie", "sentence"]);
@@ -94,12 +95,20 @@ function stripChars(s, chars) {
   return s.slice(a, b);
 }
 
-/** One answer line -> {n, raw, en, pl, stray}, or null when the page skips it (empty, code fence, table rule). */
+/**
+ * One answer line -> {n, raw, en, pl, stray}, or {n, raw, en: the title, pl: "", stray: false, heading: true} for a
+ * heading ("# Unit 1", ticket 21), or null when the page skips it (empty, code fence, table rule, a bare "#").
+ */
 export function readLine(n, raw) {
   if (!raw.trim() || SKIP.test(raw)) return null;
   let text = raw.replace(DECOR, "").trim();
   if (text.startsWith("|")) text = text.slice(1);
   if (text.endsWith("|")) text = text.slice(0, -1);
+  const h = HEADING.exec(text.trim());
+  if (h) {
+    const title = clean(h[1]);
+    return title ? { n, raw, en: title, pl: "", stray: false, heading: true } : null;
+  }
   text = text.replace(LEAD, "").trim();
   if (!text) return null;
   const [en0, pl0, hadSep] = splitLine(text);
@@ -115,7 +124,7 @@ export function readLine(n, raw) {
   return v;
 }
 
-/** A pasted text -> its lines (items and stray lines), in order. */
+/** A pasted text -> its lines (items, headings and stray lines), in order. */
 export function parseText(text) {
   return String(text ?? "").replace(/\r\n/g, "\n").split("\n")
     .map((raw, i) => readLine(i + 1, raw))
@@ -235,19 +244,20 @@ export function splitSuggestion(word, vosk) {
 
 /**
  * Every line at once -> one status each, in order:
- *   {status: "course"|"own"|"fix"|"pending", reasons: [Polish], kind: "w"|"p"|"s"|null, course: item|null,
+ *   {status: "course"|"own"|"fix"|"pending"|"none", reasons: [Polish], kind: "w"|"p"|"s"|null, course: item|null,
  *    split: {word, to}|null, missing: [content words of a sentence not on the list], en, pl (cleaned, no emoji)}
- * A line is {en, pl, stray?, raw?}. "pending" = only the Vosk list is still loading ("sprawdzam").
+ * A line is {en, pl, stray?, heading?, raw?}. "pending" = only the Vosk list is still loading ("sprawdzam"); "none" =
+ * a heading, kept in place, no reasons.
  * Rules in the checker's order; the course wins over the Polish, shape and Vosk rules (the app teaches it as it is).
  */
 export function validate(lines, data) {
   const seen = new Set();
-  let distinct = 0;
-  const items = lines.filter((l) => !l.stray && clean(l.en));
+  const items = lines.filter((l) => !l.stray && !l.heading && clean(l.en));
   const listKeys = new Set(items.map((l) => itemKey(l.en)));
   const onList = new Set(items.map((l) => unitKey(l.en, data)));
   return lines.map((line) => {
     const s = { status: "fix", reasons: [], kind: null, course: null, split: null, missing: [], en: line.en, pl: line.pl };
+    if (line.heading) { s.status = "none"; return s; }
     if (line.stray) { s.reasons.push(R.STRAY); return s; }
     const r = s.reasons;
     let en = clean(line.en);
@@ -263,7 +273,6 @@ export function validate(lines, data) {
     const key = itemKey(en) || en.toLowerCase();
     if (seen.has(key)) { r.push(R.DUP); return s; }
     seen.add(key);
-    if (++distinct > MAX_ITEMS) { r.push(R.OVER); return s; }
     const nw = words(en).length;
     s.course = courseItem(en, data);
     if (s.course) {
@@ -357,11 +366,12 @@ export function expandSentences(entries, data, newId) {
   const ids = new Set(entries.map((e) => e.id));
   const kept = entries.filter((e) => !(e.origin === "sentence" && !ids.has(e.parent) || (e.origin === "sentence"
     && e.parent != null && !entries.some((p) => p.id === e.parent && isSentence(p.en, data)) && !e.pl)));
-  const listKeys = new Set(kept.filter((e) => !e.stray).map((e) => itemKey(e.en)));
-  const present = new Set(kept.filter((e) => !e.stray).map((e) => unitKey(e.en, data)));
+  const isItem = (e) => !e.stray && !e.heading;
+  const listKeys = new Set(kept.filter(isItem).map((e) => itemKey(e.en)));
+  const present = new Set(kept.filter(isItem).map((e) => unitKey(e.en, data)));
   const out = [];
   for (const e of kept) {
-    if (!e.stray && isSentence(e.en, data)) {
+    if (isItem(e) && isSentence(e.en, data)) {
       for (const u of sentenceUnits(e.en, data, listKeys)) {
         const k = unitKey(u, data);
         if (present.has(k) || (e.dismissed || []).includes(u)) continue;
@@ -378,7 +388,7 @@ export function expandSentences(entries, data, newId) {
 
 /** The fix request for the same chat: only the bad lines and their reasons, or null when nothing is to fix. */
 export function fixRequest(lines, statuses) {
-  const bad = statuses.filter((s, i) => !lines[i].stray && fixable(s));
+  const bad = statuses.filter((s, i) => !lines[i].stray && !lines[i].heading && fixable(s));
   if (!bad.length) return null;
   const out = ["Popraw tylko te linie. Powód jest po strzałce. Odpowiedz jednym blokiem kodu z poprawionymi liniami "
     + "angielski | polski, po jednej na każdą linię poniżej, w tej samej kolejności, bez niczego przed nim i po nim.", ""];
@@ -396,7 +406,7 @@ export const fixable = (s) => s.reasons.length > 0 && !s.reasons.some((r) => NOT
  * origin "fix-extra" ("dodane z poprawki"). Same rule as scripts/agent/import_prompt_check.py merge.
  */
 export function mergeFix(entries, requestedIds, fixText, newId) {
-  const fixes = parseText(fixText).filter((l) => !l.stray).map((l) => ({ en: l.en, pl: l.pl }));
+  const fixes = parseText(fixText).filter((l) => !l.stray && !l.heading).map((l) => ({ en: l.en, pl: l.pl }));
   const requested = entries.filter((e) => requestedIds.includes(e.id));
   const used = new Set();
   const by = new Map();

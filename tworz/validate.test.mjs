@@ -80,13 +80,31 @@ test("course items are z kursu without Polish; own items need Polish; shapes by 
   assert.ok(one("abcdefghij abcdefghij abcdefghij", "x").reasons.includes(R.longEn(32)));
 });
 
-test("blocklist, duplicate, emoji, over 40", () => {
+test("blocklist, duplicate, emoji; no item limit (ticket 21: the page splits a long list)", () => {
   assert.ok(one("cat", "kurwa").reasons.includes(R.BLOCKED));
   const dup = validate([{ en: "sharpener", pl: "a" }, { en: "Sharpener", pl: "b" }], DATA);
   assert.deepEqual(dup[1].reasons, [R.DUP]);
   assert.ok(validate([{ en: "sharpener", pl: "a", raw: "sharpener | a 🍦" }], DATA)[0].reasons.includes(R.EMOJI));
   const many = Array.from({ length: 41 }, (_, i) => ({ en: ["pencil", "dog", "cat"][i % 3] + " " + "abcdefghijklmnopqrst"[i % 20] + i, pl: "x" }));
-  assert.deepEqual(validate(many, DATA)[40].reasons, [R.OVER]);
+  assert.ok(validate(many, DATA).every((s) => !s.reasons.some((r) => /pozycji/.test(r))));
+  assert.equal(R.OVER, undefined);
+});
+
+test("a heading line (# Unit 1) is kept in place, has no status and is not an item", () => {
+  const lines = parseText("```\n# Unit 1\npencil | ołówek\n## Unit 2: My family ##\naunt | ciocia\n#\n```");
+  assert.deepEqual(lines.map((l) => [l.en, !!l.heading]), [["Unit 1", true], ["pencil", false], ["Unit 2: My family", true],
+    ["aunt", false]]);
+  const st = validate(lines, DATA);
+  assert.deepEqual(st.map((s) => s.status), ["none", "course", "none", st[3].status]);
+  assert.deepEqual(st[0].reasons, []);
+  assert.equal(fixRequest(lines, st), null);
+  // a long heading is never read as a sentence (D26 adds no words before it)
+  const e = expandSentences([{ id: 1, en: "Unit 7 At the zoo today", pl: "", heading: true }], DATA, () => 99);
+  assert.equal(e.length, 1);
+  // a fix answer keeps the headings of the list and adds none of its own
+  const merged = mergeFix([{ id: 1, en: "Unit 1", pl: "", heading: true }, { id: 2, en: "glue stick", pl: "" }], [2],
+    "# Unit 1\nglue stick | klej", () => 9);
+  assert.deepEqual(merged.map((x) => [x.en, !!x.heading]), [["Unit 1", true], ["glue stick", false]]);
 });
 
 test("without the Vosk list a line waits (sprawdzam), it is not refused", () => {
@@ -100,7 +118,7 @@ test("without the Vosk list a line waits (sprawdzam), it is not refused", () => 
 
 const OUTER = process.env.FRAZO_OUTER_REPO;
 const ANSWERS = OUTER && join(OUTER, ".scratch/teacher-module/import-prompt/answers");
-const CHECKER_REASONS = new Set([R.NO_EN, R.NO_PL, R.EMOJI, R.NAME, R.DUP, R.OVER, R.BLOCKED, R.STRAY]);
+const CHECKER_REASONS = new Set([R.NO_EN, R.NO_PL, R.EMOJI, R.NAME, R.DUP, R.BLOCKED, R.STRAY]);
 const isCheckerReason = (r) => CHECKER_REASONS.has(r) || /^(za długie|za dużo ważnych|polski za długi)/.test(r);
 
 function answerFiles(dir) {
@@ -127,6 +145,7 @@ test("the saved AI answers of 03 parse, and the checker's marks are the page's m
     want.forEach((v, i) => {
       const g = got[i];
       assert.equal(g.en, v.en, `${f}:${v.n} en`);
+      assert.equal(g.status === "none", v.heading, `${f}:${v.n} heading`);
       const mine = g.reasons.filter(isCheckerReason);
       // the one allowed difference: the page knows the course, whose items bring their own Polish
       const theirs = g.status === "course" ? v.reasons.filter((r) => r !== R.NO_PL) : v.reasons;
@@ -247,11 +266,14 @@ test("a pasted fix with more or fewer unmatched lines than requested never overw
 
 // ---------------------------------------------------------------- the Import prompt states the limits the page marks
 
-test("import-prompt.txt states the English and Polish length limits the page marks", async () => {
-  const { MAX_EN, MAX_PL, MAX_ITEMS, MAX_WORDS } = await import("./validate.js");
+test("import-prompt.txt states the English and Polish length limits the page marks, asks for every word and the headings", async () => {
+  const { MAX_EN, MAX_PL, MAX_WORDS } = await import("./validate.js");
   const prompt = readFileSync(join(here, "import-prompt.txt"), "utf8");
   assert.match(prompt, new RegExp(`[Aa]ngielski[^\n]*najwyżej ${MAX_EN} znaków`));
   assert.match(prompt, new RegExp(`[Pp]olski[^\n]*najwyżej ${MAX_PL}`));
   assert.match(prompt, new RegExp(`najwyżej ${MAX_WORDS} słów`));
-  assert.match(prompt, new RegExp(`Najwyżej ${MAX_ITEMS} linii`));
+  assert.doesNotMatch(prompt, /40 linii|pierwsze 40/, "no cut at 40 (ticket 21)");
+  assert.match(prompt, /wszystkie słówka/);
+  assert.match(prompt, /# Unit 1/);
+  assert.match(prompt, /ears/, "the printed form stays (no singular)");
 });

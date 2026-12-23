@@ -2,7 +2,7 @@
 // the draft kept in this browser. Every rule is in validate.js; this file only reads, renders and stores.
 // Only this site's own static files are fetched (data/, import-prompt.txt); nothing is sent anywhere.
 import {
-  makeData, validate, parseText, expandSentences, fixRequest, fixable, mergeFix, clean, MAX_ITEMS, R,
+  makeData, validate, parseText, expandSentences, fixRequest, fixable, mergeFix, clean, R,
 } from "./validate.js";
 import { $, plural } from "./dom.js";
 
@@ -11,7 +11,7 @@ const STORE_KEY = "frazo.tworz.draft.v1";
 let data = null; // makeData(...) once course, blocklist and function words are in
 let voskText = null; // the Vosk list, loaded after the first paste (about 0.5 MB gzipped)
 let voskLoading = null;
-let entries = []; // {id, en, pl, stray?, raw?, origin?, parent?, dismissed?}
+let entries = []; // {id, en, pl, stray?, heading?, raw?, origin?, parent?, dismissed?}
 let requested = []; // ids in the last copied fix request
 let nextId = 1;
 let statuses = [];
@@ -101,12 +101,14 @@ function addText(text, way) {
   if (!lines.length) return 0;
   for (const l of lines) {
     entries.push(l.stray ? { id: newId(), en: clean(l.raw), pl: "", stray: true, raw: l.raw }
-      : { id: newId(), en: l.en, pl: l.pl, raw: l.raw, origin: way });
+      : l.heading ? { id: newId(), en: l.en, pl: "", heading: true }
+        : { id: newId(), en: l.en, pl: l.pl, raw: l.raw, origin: way });
   }
   loadVosk();
   refresh();
   const fix = statuses.filter((s) => s.status === "fix").length;
-  $("check-status").textContent = `Sprawdzono ${lines.length} ${plural(lines.length, "linię", "linie", "linii")}`
+  const n = lines.filter((l) => !l.heading).length;
+  $("check-status").textContent = `Sprawdzono ${n} ${plural(n, "linię", "linie", "linii")}`
     + (fix ? ": poniżej widać, co trzeba poprawić." : ".");
   return lines.length;
 }
@@ -175,18 +177,29 @@ function render() {
   const counts = { course: 0, own: 0, fix: 0, pending: 0 };
   let items = 0;
   entries.forEach((e, i) => {
+    if (e.heading) { list.append(renderHeading(e)); return; }
     const s = statuses[i] || { status: "pending", reasons: [], missing: [] };
     counts[s.status]++;
-    if (!e.stray && !s.reasons.includes(R.DUP) && !s.reasons.includes(R.OVER)) items++;
+    if (!e.stray && !s.reasons.includes(R.DUP)) items++;
     list.append(renderRow(e, s, i + 1));
   });
-  $("count-n").textContent = String(Math.min(items, MAX_ITEMS));
+  $("count-n").textContent = String(items);
+  $("count-word").textContent = plural(items, "pozycja", "pozycje", "pozycji");
   $("n-course").textContent = String(counts.course);
   $("n-own").textContent = String(counts.own);
   $("n-fix").textContent = String(counts.fix);
   $("empty").hidden = entries.length > 0;
   renderFixBox();
   if (keep) document.querySelector(`[data-key="${CSS.escape(keep)}"]`)?.focus();
+}
+
+/** A heading of the answer ("Unit 1"): not an item; the send step keeps a unit in one Assignment (ticket 21). */
+function renderHeading(e) {
+  return el("li", { class: "row is-heading" }, el("h3", { class: "unit", text: e.en }),
+    el("div", { class: "actions" }, el("button", {
+      type: "button", class: "act", "data-key": `${e.id}:del`, text: "Usuń nagłówek", "aria-label": `Usuń nagłówek ${e.en}`,
+      onclick: () => removeEntry(e.id),
+    })));
 }
 
 function renderRow(e, s, n) {
@@ -352,6 +365,9 @@ window.frazoDraft = {
   // the blocklist entries (en + pl) this page already loaded; null when it could not be loaded (no link then)
   blocklist: () => loadBase().then((b) => [...(b.blocklist.en || []), ...(b.blocklist.pl || [])], () => null),
   items: () => entries.map((e, i) => ({ ...e, ...statuses[i] })).filter((x) => x.status === "course" || x.status === "own"),
+  // ticket 21: the same items with the headings between them, in list order (link.js packAssignments)
+  units: () => entries.map((e, i) => ({ ...e, ...statuses[i] }))
+    .filter((x) => x.heading || x.status === "course" || x.status === "own"),
 };
 
 start();

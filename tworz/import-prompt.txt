@@ -1,12 +1,12 @@
-Na zdjęciu jest strona podręcznika do angielskiego dla dziecka. Wypisz słówka i zwroty, których uczy ta strona.
+Na zdjęciach są strony podręcznika do angielskiego dla dziecka. Wypisz wszystkie słówka i zwroty, których uczą te strony.
 
 Zasady:
-1. Tylko to, czego strona uczy i co widać na zdjęciu: podpisy obrazków, słowniczek, wyróżnione zwroty. Nic nie dodawaj. Pomiń polecenia ćwiczeń, tytuły i imiona.
-2. Angielski: forma podstawowa (liczba pojedyncza, czasownik bez „to”), bez „a”, „an”, „the”, pisownia brytyjska, małe litery (oprócz „I”, dni i miesięcy). Zwrot lub zdanie zostaw tak, jak jest w książce.
+1. Tylko to, czego strony uczą i co widać na zdjęciach: podpisy obrazków, słowniczek, wyróżnione zwroty. Nic nie dodawaj i niczego nie pomijaj, nawet gdy słówek jest dużo. Pomiń polecenia ćwiczeń, tytuły i imiona.
+2. Angielski: tak, jak jest wydrukowany w książce. Liczba mnoga zostaje (ears, burgers), zwrot zostaje cały (catch a ball). Pojedyncze słowo bez „a”, „an”, „the” i „to” (pen, nie a pen), pisownia brytyjska, małe litery (oprócz „I”, dni i miesięcy).
 3. Polski: tak, jak jest w książce, jeśli jest wydrukowany; jeśli nie, najprostsze słowo, jakiego użyłoby dziecko.
 4. Zdanie: najwyżej 6 słów, najwyżej 4 słowa znaczące (rzeczowniki, czasowniki, przymiotniki), bez imion. Dłuższe skróć albo pomiń.
-5. Najwyżej 40 linii. Gdy jest więcej, weź pierwsze 40 w kolejności strony. Gdy pod tym poleceniem jest dopisane, którą część strony wziąć, weź tylko ją.
-6. Każda linia: angielski | polski. Angielski najwyżej 30 znaków, polski najwyżej 40 znaków; dłuższe skróć. Bez numerów, punktorów, nagłówków i emoji.
+5. Kolejność jak w książce. Przed słówkami każdego rozdziału napisz jego nagłówek tak, jak jest wydrukowany, w osobnej linii zaczynającej się od #, np. # Unit 1. Gdy pod tym poleceniem jest dopisane, którą część wziąć, weź tylko ją.
+6. Każda linia ze słówkiem: angielski | polski. Angielski najwyżej 30 znaków, polski najwyżej 40 znaków; dłuższe skróć. Bez numerów, punktorów i emoji.
 
 Zanim odpowiesz, sprawdź każdą linię z zasadami 1-6; linię, która łamie zasadę, popraw albo usuń.
-Odpowiedz jednym blokiem kodu z samymi liniami, bez żadnego tekstu przed nim ani po nim.
+Odpowiedz jednym blokiem kodu z samymi nagłówkami i liniami ze słówkami, bez żadnego tekstu przed nim ani po nim.

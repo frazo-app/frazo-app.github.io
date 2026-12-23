@@ -1,6 +1,6 @@
 /* The Assignment page, part 06: the send step (Termin, Podpis, link, QR, preview) on screen, and the card to print.
    Tokens are style.css's. The card is an A5 page (148 mm wide) printed on A4: cut along the dashed line and glue it
-   into the notebook; 40 items still fit on the one A4 sheet. */
+   into the notebook; 40 items still fit on the one A4 sheet, a longer list goes on to the next one. */
 
 .send { margin-top: 2rem; display: grid; gap: 1rem; }
 .send-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 3fr); gap: 1.5rem; align-items: start; }
@@ -16,19 +16,20 @@ input[type="date"] { font: 400 1rem/1.4 var(--body); color: var(--ink); backgrou
 .send-actions .btn { text-decoration: none; }
 #link-text { font-size: .85rem; background: var(--cream); }
 .qr-too-long { margin: 0; }
-.send > .send-out { max-width: 40rem; } /* the link box of a second, third... Assignment */
 
 /* the preview of one item: a phone in the app's Chunky look, static (D17(3)) */
 .phone-preview { margin: 0; display: grid; gap: .6rem; justify-items: center; }
 .phone { width: 11.5rem; aspect-ratio: 9 / 18; border: var(--stroke); border-radius: 28px; background: var(--ink); padding: .5rem;
   box-shadow: var(--lift); }
-.phone-screen { height: 100%; border-radius: 20px; background: var(--cream); display: grid; grid-template-rows: auto 1fr auto;
+.phone-screen { height: 100%; border-radius: 20px; background: var(--cream); display: grid; grid-template-rows: auto 1fr auto auto;
   justify-items: center; padding: .8rem .6rem 1rem; gap: .6rem; overflow: hidden; }
 .ph-from { font-size: .7rem; font-weight: 800; color: var(--ink-soft); text-align: center; overflow-wrap: anywhere; }
 .ph-card { align-self: center; width: 100%; background: var(--white); border: var(--stroke); border-radius: 18px; box-shadow: var(--lift);
   padding: 1rem .5rem; display: grid; gap: .4rem; text-align: center; }
 .ph-pl { font: 600 1.25rem/1.15 var(--display); overflow-wrap: anywhere; }
 .ph-say { font-size: .7rem; font-weight: 700; color: var(--ink-soft); }
+.ph-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; min-height: 1.6rem; }
+.ph-tiles > span { width: 2.2rem; height: 1.6rem; background: var(--white); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 0 2px 0 var(--ink); }
 .ph-mic { width: 3.2rem; height: 3.2rem; border-radius: 50%; background: var(--green); border: var(--stroke); box-shadow: 0 3px 0 var(--ink);
   position: relative; }
 .ph-mic::before { content: ""; position: absolute; left: 50%; top: 22%; width: 26%; height: 40%; transform: translateX(-50%);
@@ -42,7 +43,7 @@ input[type="date"] { font: 400 1rem/1.4 var(--body); color: var(--ink); backgrou
 .pc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; }
 .pc-sig { font: 600 15pt/1.15 var(--display); overflow-wrap: anywhere; }
 .pc-due { font-weight: 700; }
-.pc-part { font-weight: 800; }
+.pc-no-qr { margin: 0; font-weight: 700; font-size: 9.5pt; }
 .pc-brand { font: 600 11pt/1 var(--display); color: var(--ink-soft); }
 .pc-qr { display: grid; justify-items: center; gap: 1.5mm; text-align: center; font-weight: 700; font-size: 9.5pt; }
 .pc-code { width: 50mm; max-width: 100%; }
@@ -60,7 +61,5 @@ input[type="date"] { font: 400 1rem/1.4 var(--body); color: var(--ink); backgrou
   body.has-card > :not(main), body.has-card main > :not(#wysylka), body.has-card #wysylka > :not(.print-card) { display: none !important; }
   body.has-card main.wrap { padding: 0; max-width: none; }
   body.has-card .print-card { display: grid !important; margin: 0; box-shadow: none; }
-  /* several Assignments (ticket 21): each card on its own sheet */
-  body.has-card .print-card ~ .print-card { break-before: page; }
   .print-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

@@ -60,31 +60,3 @@ test("jsQR reads the codes back: the 12-item link, and a link near the 1,000-cha
   }
 });
 
-// Ticket 21: the two Assignments the page makes of the Picture dictionary answer (6 photos, Units 1-6) both get a code
-// jsQR reads back. Needs FRAZO_OUTER_REPO (the saved answer) and FRAZO_JSQR.
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { makeData, validate, parseText } from "./validate.js";
-import { packAssignments, toAssignmentItems } from "./link.js";
-
-const OUTER = process.env.FRAZO_OUTER_REPO;
-const PICDICT = OUTER && join(OUTER, ".scratch/teacher-module/import-prompt/answers/synthetic/synthetic-picdict.txt");
-
-test("jsQR reads the code of each Assignment the Picture dictionary answer becomes", { skip: (!jsQR && "FRAZO_JSQR not set") || (!(PICDICT && existsSync(PICDICT)) && "FRAZO_OUTER_REPO not set") }, () => {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const json = (p) => JSON.parse(readFileSync(join(here, p), "utf8"));
-  const data = makeData({ course: json("data/course.json"), blocklist: json("data/blocklist.json"),
-    functionWords: json("function-words.json"), vosk: gunzipSync(readFileSync(join(here, "data/vosk-known.txt.gz"))).toString("utf8") });
-  const lines = parseText(readFileSync(PICDICT, "utf8"));
-  const statuses = validate(lines, data);
-  const seq = lines.map((l, i) => ({ ...l, ...statuses[i] })).filter((x) => x.heading || x.status === "course" || x.status === "own");
-  const parts = packAssignments(seq);
-  assert.equal(parts.length, 2);
-  for (const [k, p] of parts.entries()) {
-    const link = encode({ assignmentId: `picdic${k}x`, due: "2027-01-15", signature: "Pani Ania", items: toAssignmentItems(p.items) }, []).link;
-    const { data: px, n } = pixels(qrMatrix(link), 3);
-    assert.equal(jsQR(px, n, n)?.data, link, p.name);
-  }
-});

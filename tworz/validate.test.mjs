@@ -66,6 +66,26 @@ test("a 7-word sentence says skróć do 6 słów", () => {
   assert.ok(s.reasons.includes("za długie (7 wyrazów): skróć do 6 słów"), s.reasons.join("; "));
 });
 
+test("z kursu only when the English is a course item's own text (ticket 22): synonyms and plurals are Own items", () => {
+  // the child practises exactly the book's word: "hop" is not "jump", "ears" is not "ear", "tortoise" is not "turtle"
+  for (const [en, pl] of [["hop", "skakać na jednej nodze"], ["ears", "uszy"], ["tortoise", "żółw"], ["papa", "tata"]]) {
+    const s = one(en, pl);
+    assert.deepEqual([s.status, s.course, s.kind], ["own", null, "w"], en);
+    assert.deepEqual(one(en).reasons, [R.NO_PL], `${en} needs its Polish`);
+  }
+  const father = one("father");
+  assert.deepEqual([father.status, father.course.en], ["course", "father"]); // a course word of its own: not "dad"
+  assert.equal(one("dad").course.en, "dad");
+  assert.equal(one("to run").course.en, "run"); // the leading a/an/the/to rule stays
+  assert.equal(one("the pencil").course.en, "pencil");
+  assert.equal(one("a hop", "skok").status, "own");
+  // the dedupe is on the exact text: "jump" and "hop" are two lines, "jump" twice is a duplicate
+  const st = validate([{ en: "jump" }, { en: "hop", pl: "skok" }, { en: "Jump" }], DATA);
+  assert.deepEqual(st.map((x) => x.status), ["course", "own", "fix"]);
+  assert.deepEqual(st[2].reasons, [R.DUP]);
+  assert.ok(!JSON.stringify(readJson("data/course.json")).includes('"alt"'), "course.json carries no accepted-answer lists");
+});
+
 test("course items are z kursu without Polish; own items need Polish; shapes by length", () => {
   assert.equal(one("Pencil").status, "course");
   assert.equal(one("pencil").course.k, "w");

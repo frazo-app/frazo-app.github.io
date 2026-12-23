@@ -223,7 +223,7 @@ test("the Picture dictionary answer: every line a status, 2 Assignments of whole
     assert.ok(p.link && p.link.length <= QR_MAX_LINK, `${p.name}: ${p.link?.length}`);
     const got = JSON.parse(execFileSync("python", ["-I", join(OUTER, "scripts/agent/assignment_link.py"), "decode", p.link], { encoding: "utf8" }));
     assert.equal(got.refused, undefined, `${p.name}: ${got.refused}`);
-    // "hop" is an alternative of the course word "jump": both lines are z kursu, the link carries the item once
+    // ticket 22: "hop" is an Own item of its own, not the course word "jump"; each line is one item in the link
     const distinct = new Set(toAssignmentItems(p.items).map((it) => (it.source === "course" ? it.kind + it.id : it.en.toLowerCase())));
     assert.equal(got.items.length, distinct.size);
     assert.equal(got.signature, "Pani Ania");

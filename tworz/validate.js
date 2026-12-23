@@ -193,11 +193,10 @@ export function makeData({ course, blocklist, functionWords, vosk = null }) {
   const byKey = new Map();
   const words1 = new Map(); // course words only, for a sentence's content words
   for (const it of course?.items || []) {
-    for (const s of [it.en, ...(it.alt || [])]) {
-      const key = itemKey(s);
-      if (key && !byKey.has(key)) byKey.set(key, it);
-      if (it.k === "w" && key && !words1.has(key)) words1.set(key, it);
-    }
+    // ticket 22: a line is "z kursu" only when its English is the item's own text (no synonyms, no accepted answers)
+    const key = itemKey(it.en);
+    if (key && !byKey.has(key)) byKey.set(key, it);
+    if (it.k === "w" && key && !words1.has(key)) words1.set(key, it);
   }
   const entries = blocklist ? (blocklist.blocklist || [...(blocklist.en || []), ...(blocklist.pl || [])]) : [];
   return {

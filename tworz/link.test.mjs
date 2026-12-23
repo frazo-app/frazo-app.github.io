@@ -140,3 +140,92 @@ test("the QR limit is the one 02 measured: the typical 12-item link fits, 40 rea
   assert.ok(len("typical") <= QR_MAX_LINK);
   assert.ok(len("40 realistic") > QR_MAX_LINK);
 });
+
+// ---------------------------------------------------------------- ticket 21: a long list becomes several Assignments
+
+import { packAssignments, partsNote } from "./link.js";
+
+const H = (en) => ({ heading: true, en });
+const W = (n, tag = "w") => Array.from({ length: n }, (_, i) => ({ en: `${tag}${i}` }));
+const shape = (parts) => parts.map((p) => [p.name, p.items.length]);
+
+test("packing keeps whole units together, in order, at most 40 each", () => {
+  const seq = [H("Unit 1"), ...W(12), H("Unit 2"), ...W(13), H("Unit 3"), ...W(14), H("Unit 4"), ...W(13), H("Unit 5"),
+    ...W(14), H("Unit 6"), ...W(15)];
+  assert.deepEqual(shape(packAssignments(seq)), [["Unit 1-3", 39], ["Unit 4-5", 27], ["Unit 6", 15]]);
+  const items = packAssignments(seq).flatMap((p) => p.items);
+  assert.deepEqual(items, seq.filter((x) => !x.heading), "every item once, in page order");
+});
+
+test("a unit over 40 is cut at 40; units around it stay whole", () => {
+  const seq = [H("Unit 1"), ...W(10), H("Unit 2"), ...W(95), H("Unit 3"), ...W(5)];
+  assert.deepEqual(shape(packAssignments(seq)), [["Unit 1", 10], ["Unit 2, część 1", 40], ["Unit 2, część 2", 40],
+    ["Unit 2, część 3", 15], ["Unit 3", 5]]);
+});
+
+test("no headings: plain parts of at most 40, in order; exactly 40 is one Assignment, 41 two", () => {
+  assert.deepEqual(shape(packAssignments(W(40))), [[null, 40]]);
+  assert.deepEqual(shape(packAssignments(W(41))), [["Część 1", 40], ["Część 2", 1]]);
+  assert.deepEqual(shape(packAssignments(W(85))), [["Część 1", 40], ["Część 2", 40], ["Część 3", 5]]);
+  assert.deepEqual(packAssignments([]), []);
+});
+
+test("one unit only keeps its name; empty units and words before the first heading", () => {
+  assert.deepEqual(shape(packAssignments([H("Unit 1"), ...W(12)])), [["Unit 1", 12]]);
+  assert.deepEqual(shape(packAssignments([H("Unit 1"), H("Unit 2"), ...W(3), H("Unit 3")])), [["Unit 2", 3]]);
+  assert.deepEqual(shape(packAssignments([...W(2), H("Unit 1"), ...W(39)])), [[null, 2], ["Unit 1", 39]]);
+  assert.deepEqual(shape(packAssignments([H("My school"), ...W(30), H("My family"), ...W(5), H("Pets"), ...W(20)])),
+    [["My school – My family", 35], ["Pets", 20]]);
+  assert.deepEqual(shape(packAssignments([H("Unit 1: School"), ...W(5), H("Unit 2: Family"), ...W(5)])), [["Unit 1-2", 10]]);
+});
+
+test("the note under several Assignments: how many, and the app's three at once", () => {
+  assert.equal(partsNote(30, 1), null);
+  assert.equal(partsNote(75, 2), "Słówek jest 75, więc są 2 Zadania: dziecko może mieć oba naraz.");
+  assert.equal(partsNote(110, 3), "Słówek jest 110, więc są 3 Zadania: dziecko może mieć wszystkie trzy naraz.");
+  assert.equal(partsNote(130, 4), "Słówek jest 130, więc są 4 Zadania. Dziecko może mieć naraz najwyżej 3: kolejne wyślij, gdy skończy któreś z nich.");
+  assert.match(partsNote(210, 6), /^Słówek jest 210, więc jest 6 Zadań\./);
+});
+
+// The founder's Picture dictionary (6 photos, Units 1-6, 73 lines; ticket 21): every line gets a status, the list
+// becomes 2 Assignments of whole units, and the reference decoder accepts both links (qr.test.mjs reads their codes).
+import { execFileSync } from "node:child_process";
+import { gunzipSync } from "node:zlib";
+import { fileURLToPath } from "node:url";
+import { dirname } from "node:path";
+import { makeData, validate, parseText } from "./validate.js";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PICDICT = OUTER && join(OUTER, ".scratch/teacher-module/import-prompt/answers/synthetic/synthetic-picdict.txt");
+
+/** The parts of a saved chat answer, as the page makes them (qr.test.mjs reads their codes). */
+function answerParts(text) {
+  const json = (p) => JSON.parse(readFileSync(join(HERE, p), "utf8"));
+  const data = makeData({ course: json("data/course.json"), blocklist: json("data/blocklist.json"),
+    functionWords: json("function-words.json"), vosk: gunzipSync(readFileSync(join(HERE, "data/vosk-known.txt.gz"))).toString("utf8") });
+  const lines = parseText(text);
+  const statuses = validate(lines, data);
+  const seq = lines.map((l, i) => ({ ...l, ...statuses[i] })).filter((x) => x.heading || x.status === "course" || x.status === "own");
+  const parts = packAssignments(seq).map((p, k) => ({ ...p, link: encode({ assignmentId: `picdic${k}x`, due: "2027-01-15",
+    signature: "Pani Ania", items: toAssignmentItems(p.items) }, []).link }));
+  return { lines, statuses, parts };
+}
+
+test("the Picture dictionary answer: every line a status, 2 Assignments of whole units, links the reference decoder accepts", { skip: !(PICDICT && existsSync(PICDICT)) && "FRAZO_OUTER_REPO not set" }, () => {
+  const { lines, statuses, parts } = answerParts(readFileSync(PICDICT, "utf8"));
+  assert.equal(lines.length, 79);
+  assert.deepEqual(lines.filter((l) => l.heading).map((l) => l.en), ["Unit 1", "Unit 2", "Unit 3", "Unit 4", "Unit 5", "Unit 6"]);
+  assert.ok(statuses.every((s) => ["course", "own", "none"].includes(s.status)), "every line checked, none to fix");
+  assert.ok(lines.some((l) => l.en === "ears") && lines.some((l) => l.en === "burgers"), "plurals as printed");
+  assert.deepEqual(parts.map((p) => [p.name, p.items.length]), [["Unit 1-3", 36], ["Unit 4-6", 37]]);
+  assert.equal(partsNote(73, parts.length), "Słówek jest 73, więc są 2 Zadania: dziecko może mieć oba naraz.");
+  for (const p of parts) {
+    assert.ok(p.link && p.link.length <= QR_MAX_LINK, `${p.name}: ${p.link?.length}`);
+    const got = JSON.parse(execFileSync("python", ["-I", join(OUTER, "scripts/agent/assignment_link.py"), "decode", p.link], { encoding: "utf8" }));
+    assert.equal(got.refused, undefined, `${p.name}: ${got.refused}`);
+    // "hop" is an alternative of the course word "jump": both lines are z kursu, the link carries the item once
+    const distinct = new Set(toAssignmentItems(p.items).map((it) => (it.source === "course" ? it.kind + it.id : it.en.toLowerCase())));
+    assert.equal(got.items.length, distinct.size);
+    assert.equal(got.signature, "Pani Ania");
+  }
+});

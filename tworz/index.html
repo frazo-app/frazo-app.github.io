@@ -80,14 +80,14 @@
         <p class="small">Dwie minuty, bez konta. Zdjęcie strony z książki zamienia się w gotową listę, a strona
           sprawdza każdą linię.</p>
         <ol class="steps">
-          <li><span class="num">1</span><span>Zrób zdjęcie strony z książki.</span></li>
+          <li><span class="num">1</span><span>Zrób zdjęcia stron z książki.</span></li>
           <li><span class="num">2</span><span><button type="button" class="btn btn-small" id="copy-prompt">Skopiuj polecenie</button>
             <span class="small">gotowy tekst dla AI</span></span></li>
-          <li><span class="num">3</span><span>Wklej polecenie i zdjęcie do Gemini, ChatGPT lub Claude.</span></li>
+          <li><span class="num">3</span><span>Wklej polecenie i zdjęcia do Gemini, ChatGPT lub Claude.</span></li>
           <li><span class="num">4</span><span>Skopiuj odpowiedź i wklej ją tutaj.</span></li>
         </ol>
-        <p class="small">Na stronie jest więcej niż 40 słówek? Dopisz pod poleceniem, którą część wziąć, np.
-          „tylko My body”.</p>
+        <p class="small">Może być kilka zdjęć naraz, np. cały słowniczek z końca książki. Długą listę strona sama
+          podzieli na kilka Zadań.</p>
         <p class="status" id="prompt-status" role="status" aria-live="polite"></p>
         <div class="prompt-fallback" id="prompt-fallback" hidden>
           <label for="prompt-text">Polecenie: zaznacz je i skopiuj</label>
@@ -129,7 +129,7 @@
     <section class="card list-card" id="pozycje" aria-labelledby="list-h" tabindex="-1">
       <div class="list-head">
         <h2 id="list-h">Sprawdzone pozycje</h2>
-        <p class="count"><strong id="count-n">0</strong> / 40 pozycji</p>
+        <p class="count"><strong id="count-n">0</strong> <span id="count-word">pozycji</span></p>
       </div>
       <p class="status" id="check-status" role="status" aria-live="polite"></p>
       <ul class="legend">
@@ -196,19 +196,20 @@
         <button type="button" class="btn btn-small btn-quiet" id="change" hidden>Zmień</button>
       </form>
 
+      <!-- One per Assignment (ticket 21): this is the first; a long list adds copies (data-part) below. -->
       <div class="card send-out" id="send-out" hidden>
-        <h3>Link do Zadania</h3>
+        <h3 data-r="title">Link do Zadania</h3>
         <p class="small">Wyślij go rodzicowi przez Librusa, WhatsAppa albo SMS-em.</p>
-        <input id="link-text" type="text" readonly aria-label="Link do Zadania">
+        <input id="link-text" data-r="link" type="text" readonly aria-label="Link do Zadania">
         <div class="send-actions">
-          <button type="button" class="btn btn-small" id="copy-link">Kopiuj</button>
-          <button type="button" class="btn btn-small btn-quiet" id="share-link" hidden>Udostępnij</button>
-          <a class="btn btn-small btn-quiet" id="open-frazo" href="#" hidden>Otwórz we Frazo</a>
+          <button type="button" class="btn btn-small" id="copy-link" data-r="copy">Kopiuj</button>
+          <button type="button" class="btn btn-small btn-quiet" id="share-link" data-r="share" hidden>Udostępnij</button>
+          <a class="btn btn-small btn-quiet" id="open-frazo" data-r="open" href="#" hidden>Otwórz we Frazo</a>
         </div>
-        <p class="status" id="link-status" role="status" aria-live="polite"></p>
-        <p class="notice qr-too-long" id="qr-too-long" hidden>Za dużo na kod QR, podziel na dwa zadania. Link działa
-          i bez kodu.</p>
-        <button type="button" class="btn btn-small btn-quiet" id="print-card-btn">Drukuj kartę do zeszytu</button>
+        <p class="status" id="link-status" data-r="status" role="status" aria-live="polite"></p>
+        <p class="notice qr-too-long" id="qr-too-long" data-r="qr-long" hidden>Ten link jest za długi na kod QR. Wyślij
+          sam link, działa tak samo.</p>
+        <button type="button" class="btn btn-small btn-quiet" id="print-card-btn" data-r="print">Drukuj kartę do zeszytu</button>
       </div>
 
       <figure class="phone-preview" id="phone-preview" hidden>
@@ -230,33 +231,40 @@
     <article class="print-card" id="print-card" aria-label="Karta do zeszytu" hidden>
       <header class="pc-head">
         <div>
-          <p class="pc-sig" id="pc-sig"></p>
-          <p class="pc-due" id="pc-due"></p>
+          <p class="pc-sig" id="pc-sig" data-r="sig"></p>
+          <p class="pc-part" id="pc-part" data-r="part" hidden></p>
+          <p class="pc-due" id="pc-due" data-r="due"></p>
         </div>
         <p class="pc-brand">Frazo</p>
       </header>
-      <div class="pc-qr" id="pc-qr">
-        <div class="pc-code" id="pc-code"></div>
+      <div class="pc-qr" id="pc-qr" data-r="qr">
+        <div class="pc-code" id="pc-code" data-r="code"></div>
         <p>Zeskanuj aparatem telefonu rodzica</p>
       </div>
-      <ol class="pc-list" id="pc-list"></ol>
+      <ol class="pc-list" id="pc-list" data-r="list"></ol>
     </article>
   </section>
   <script type="module">
     // Ticket 06 glue: every rule is in link.js (the format) and qr.js (the code); this only reads, renders, stores.
-    import { encode, toAssignmentItems, chooseId, itemsKey, defaultDue, today, plDate, MAX_SIGNATURE, QR_MAX_LINK } from "./link.js";
+    import { encode, toAssignmentItems, chooseId, itemsKey, defaultDue, today, plDate, MAX_SIGNATURE, QR_MAX_LINK,
+      packAssignments, partsNote } from "./link.js";
     import { qrSvg } from "./qr.js";
     import { clean, blocked } from "./validate.js";
     import { $, plural } from "./dom.js";
 
     const STORE = "frazo.tworz.send.v1";
-    let state = { due: "", signature: "", sent: null }; // sent = {assignmentId, itemsKey} of the last link made
-    let made = null; // {link, key, due, signature} on screen
+    // sent = [{assignmentId, itemsKey}] of the last links made, one per Assignment (before ticket 21: one object)
+    let state = { due: "", signature: "", sent: [] };
+    let made = null; // {parts: [{assignmentId, key, link, name, items}], key, due, signature} on screen
     let asked = null; // the "Zmień" answer: "same" | "new"
 
     const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || "null"); } catch { return null; } };
     const store = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* the page works without it */ } };
     const draft = () => (window.frazoDraft ? window.frazoDraft.items() : []);
+    // ticket 21: the list as Assignments of at most 40 items, whole units together (link.js packAssignments)
+    const parts = () => (window.frazoDraft ? packAssignments(window.frazoDraft.units()) : []);
+    const partsKey = (ps) => ps.map((p) => itemsKey(toAssignmentItems(p.items))).join("|");
+    const sentList = (sent) => (Array.isArray(sent) ? sent : sent ? [sent] : []);
     const isPhone = () => Boolean(navigator.userAgentData?.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
     const REFUSED = {
@@ -273,12 +281,13 @@
     /** The list, the date and the signature are what the author sees; the link is made only from them. */
     function refreshForm() {
       const n = draft().length;
+      const ps = parts();
       $("wysylka").hidden = n === 0 && !made;
-      $("send-count").textContent = n ? `Do Zadania wejdzie ${n} ${plural(n, "pozycja", "pozycje", "pozycji")} z listy.`
-        : "Lista jest pusta.";
+      $("send-count").textContent = !n ? "Lista jest pusta." : partsNote(n, ps.length)
+        || `Do Zadania wejdzie ${n} ${plural(n, "pozycja", "pozycje", "pozycji")} z listy.`;
       const sig = clean($("signature").value);
       $("signature-count").textContent = `${[...sig].length} / ${MAX_SIGNATURE} znaków`;
-      if (made && (made.key !== itemsKey(toAssignmentItems(draft())) || made.due !== $("due").value || made.signature !== sig)) {
+      if (made && (made.key !== partsKey(ps) || made.due !== $("due").value || made.signature !== sig)) {
         // the list or a field changed under a link on screen: that link is no longer this Assignment
         showMade(null);
         $("send-error").textContent = "Zmieniono Zadanie: utwórz link jeszcze raz.";
@@ -296,10 +305,10 @@
       ev.preventDefault();
       const err = $("send-error");
       err.textContent = "";
-      const items = toAssignmentItems(draft());
+      const ps = parts();
       const due = $("due").value;
       const signature = clean($("signature").value);
-      if (!items.length) { err.textContent = "Najpierw dodaj pozycje do listy."; return; }
+      if (!ps.length) { err.textContent = "Najpierw dodaj pozycje do listy."; return; }
       if (!due) { err.textContent = "Wybierz termin."; $("due").focus(); return; }
       if (due < today()) { err.textContent = "Termin już minął: wybierz dzień od dziś."; $("due").focus(); return; }
       if (!signature) { err.textContent = "Wpisz podpis, np. Pani Ania albo Mama."; $("signature").focus(); return; }
@@ -307,24 +316,35 @@
       const entries = await blocklistEntries();
       if (!entries) { err.textContent = "Nie udało się wczytać listy słów niedozwolonych. Odśwież stronę."; return; }
       if (blocked(signature, entries)) { err.textContent = "Niedozwolone słowo w podpisie: popraw podpis."; $("signature").focus(); return; }
-      const sent = asked === "new" ? null : state.sent;
-      const assignmentId = chooseId(sent, items);
-      const got = encode({ assignmentId, due, signature, items }, entries);
-      if (got.refused) { err.textContent = REFUSED[got.refused] || "Tego Zadania nie da się wysłać: sprawdź listę."; return; }
-      if (asked === "same" && sent && assignmentId !== sent.assignmentId) {
-        $("link-status").textContent = "Lista się zmieniła, więc to nowe zadanie (nowy link).";
-      } else if (sent && assignmentId === sent.assignmentId) {
-        $("link-status").textContent = "To samo zadanie z nową datą albo podpisem: rodzic, który je przyjął, dostanie zmianę.";
-      } else {
-        $("link-status").textContent = "";
+      const sent = asked === "new" ? [] : sentList(state.sent);
+      const out = [];
+      for (const p of ps) {
+        // an Assignment keeps its id while its items stay the same (only the date or the signature changed)
+        const items = toAssignmentItems(p.items);
+        const key = itemsKey(items);
+        const assignmentId = chooseId(sent.find((x) => x.itemsKey === key) || null, items);
+        const got = encode({ assignmentId, due, signature, items }, entries);
+        if (got.refused) { err.textContent = REFUSED[got.refused] || "Tego Zadania nie da się wysłać: sprawdź listę."; return; }
+        out.push({ assignmentId, key, link: got.link, name: p.name, items: p.items });
+      }
+      const kept = out.filter((o) => sent.some((x) => x.assignmentId === o.assignmentId)).length;
+      let msg = "";
+      if (asked === "same" && sent.length && kept < out.length) {
+        msg = out.length > 1 ? "Lista się zmieniła, więc są nowe zadania (nowe linki)." : "Lista się zmieniła, więc to nowe zadanie (nowy link).";
+      } else if (sent.length && kept === out.length) {
+        msg = out.length > 1 ? "Te same zadania z nową datą albo podpisem: rodzic, który je przyjął, dostanie zmianę."
+          : "To samo zadanie z nową datą albo podpisem: rodzic, który je przyjął, dostanie zmianę.";
       }
       asked = null;
-      state = { due, signature, sent: { assignmentId, itemsKey: itemsKey(items) } };
+      state = { due, signature, sent: out.map((o) => ({ assignmentId: o.assignmentId, itemsKey: o.key })) };
       store();
-      // ticket 07: the Assignment goes into the history of its Group (no child's name: the link has none)
-      document.dispatchEvent(new CustomEvent("frazo:assignment", { detail: { assignmentId, due, signature, link: got.link,
-        draft: draft(), groupId: $("send-group").value || null } }));
-      showMade({ link: got.link, key: itemsKey(items), due, signature });
+      // ticket 07: each Assignment goes into the history of its Group (no child's name: the link has none)
+      for (const o of out) {
+        document.dispatchEvent(new CustomEvent("frazo:assignment", { detail: { assignmentId: o.assignmentId, due, signature,
+          link: o.link, draft: o.items, groupId: $("send-group").value || null } }));
+      }
+      showMade({ parts: out, key: partsKey(ps), due, signature });
+      $("link-status").textContent = msg;
       lockForm(true);
       $("send-out").scrollIntoView({ block: "nearest" });
     }
@@ -333,22 +353,60 @@
       made = m;
       for (const id of ["send-out", "phone-preview", "print-card"]) $(id).hidden = !m;
       $("change-ask").hidden = true;
+      document.querySelectorAll("[data-part]").forEach((n) => n.remove());
       if (!m) { lockForm(false); document.body.classList.remove("has-card"); return; }
       document.body.classList.add("has-card");
-      $("link-text").value = m.link;
-      $("share-link").hidden = typeof navigator.share !== "function";
-      const open = $("open-frazo");
-      open.href = m.link;
+      m.parts.forEach((p, k) => {
+        let out = $("send-out");
+        let card = $("print-card");
+        if (k > 0) {
+          // a copy without ids after the grid; in print only the cards show, each on its own page (card.css)
+          [out, card] = [out, card].map((n) => {
+            const c = n.cloneNode(true);
+            c.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+            c.removeAttribute("id");
+            c.dataset.part = String(k + 1);
+            c.hidden = false;
+            $("wysylka").append(c);
+            return c;
+          });
+        }
+        showPart(out, card, p, k, m);
+      });
+      // the preview of one item (D17(3)): a word card, Polish on screen, no emoji for an own item
+      const list = m.parts[0].items;
+      const first = list.find((x) => x.pl) || list[0];
+      $("ph-from").textContent = `Zadanie: ${m.signature}`;
+      $("ph-pl").textContent = first ? (first.pl || first.en) : "";
+    }
+
+    /** One Assignment's link box and card (ticket 21: the first in place, the others in copies). */
+    function showPart(out, card, p, k, m) {
+      const r = (root, role) => root.querySelector(`[data-r="${role}"]`);
+      const many = m.parts.length > 1;
+      r(out, "title").textContent = many ? `Zadanie ${k + 1} z ${m.parts.length}: ${p.name}` : "Link do Zadania";
+      r(out, "link").value = p.link;
+      r(out, "link").setAttribute("aria-label", many ? `Link do Zadania ${k + 1}` : "Link do Zadania");
+      r(out, "status").textContent = "";
+      r(out, "copy").onclick = () => copyLink(p, r(out, "link"), r(out, "status"));
+      r(out, "share").hidden = typeof navigator.share !== "function";
+      r(out, "share").onclick = () => shareLink(p, m);
+      const open = r(out, "open");
+      open.href = p.link;
       open.hidden = !isPhone();
-      const list = draft();
-      const tooLong = m.link.length > QR_MAX_LINK;
-      $("qr-too-long").hidden = !tooLong;
-      $("pc-qr").hidden = tooLong;
-      $("pc-code").innerHTML = tooLong ? "" : qrSvg(m.link, "Kod QR z linkiem do Zadania");
+      r(out, "print").textContent = many ? "Drukuj karty do zeszytu" : "Drukuj kartę do zeszytu";
+      r(out, "print").onclick = () => window.print();
+      const list = p.items;
+      const tooLong = p.link.length > QR_MAX_LINK;
+      r(out, "qr-long").hidden = !tooLong;
+      r(card, "qr").hidden = tooLong;
+      r(card, "code").innerHTML = tooLong ? "" : qrSvg(p.link, many ? `Kod QR z linkiem do Zadania ${k + 1}` : "Kod QR z linkiem do Zadania");
       // the card
-      $("pc-sig").textContent = m.signature;
-      $("pc-due").textContent = `Termin: ${plDate(m.due)}`;
-      $("pc-list").replaceChildren(...list.map((x) => {
+      r(card, "sig").textContent = m.signature;
+      r(card, "part").textContent = p.name || "";
+      r(card, "part").hidden = !p.name;
+      r(card, "due").textContent = `Termin: ${plDate(m.due)}`;
+      r(card, "list").replaceChildren(...list.map((x) => {
         const li = document.createElement("li");
         const en = document.createElement("span");
         en.className = "pc-en";
@@ -363,42 +421,35 @@
         }
         return li;
       }));
-      $("pc-list").classList.toggle("pc-many", list.length > 12);
-      // the preview of one item (D17(3)): a word card, Polish on screen, no emoji for an own item
-      const first = list.find((x) => x.pl) || list[0];
-      $("ph-from").textContent = `Zadanie: ${m.signature}`;
-      $("ph-pl").textContent = first ? (first.pl || first.en) : "";
+      r(card, "list").classList.toggle("pc-many", list.length > 12);
     }
 
-    async function copyLink() {
-      const status = $("link-status");
+    async function copyLink(p, field, status) {
       try {
-        await navigator.clipboard.writeText(made.link);
+        await navigator.clipboard.writeText(p.link);
         status.textContent = "Skopiowano link.";
       } catch {
-        $("link-text").select();
+        field.select();
         status.textContent = "Link zaznaczony: skopiuj go (Ctrl+C albo przytrzymaj).";
       }
     }
 
-    async function shareLink() {
+    async function shareLink(p, m) {
+      const text = p.name && m.parts.length > 1 ? `Zadanie: ${m.signature}, ${p.name}` : `Zadanie: ${m.signature}`;
       try {
-        await navigator.share({ title: "Zadanie z angielskiego we Frazo", text: `Zadanie: ${made.signature}`, url: made.link });
+        await navigator.share({ title: "Zadanie z angielskiego we Frazo", text, url: p.link });
       } catch { /* the author closed the share sheet */ }
     }
 
     function start() {
       const saved = load();
-      if (saved && typeof saved === "object") state = { due: "", signature: "", sent: null, ...saved };
+      if (saved && typeof saved === "object") state = { due: "", signature: "", ...saved, sent: sentList(saved.sent) };
       $("due").min = today();
       $("due").value = state.due && state.due >= today() ? state.due : defaultDue();
       $("signature").value = state.signature || "";
       $("send-form").addEventListener("submit", makeLink);
       $("due").addEventListener("input", refreshForm);
       $("signature").addEventListener("input", refreshForm);
-      $("copy-link").addEventListener("click", copyLink);
-      $("share-link").addEventListener("click", shareLink);
-      $("print-card-btn").addEventListener("click", () => window.print());
       $("change").addEventListener("click", () => { $("change-ask").hidden = false; $("change").hidden = true; $("change-same").focus(); });
       for (const [id, answer] of [["change-same", "same"], ["change-new", "new"]]) {
         $(id).addEventListener("click", () => {

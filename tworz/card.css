@@ -16,6 +16,7 @@ input[type="date"] { font: 400 1rem/1.4 var(--body); color: var(--ink); backgrou
 .send-actions .btn { text-decoration: none; }
 #link-text { font-size: .85rem; background: var(--cream); }
 .qr-too-long { margin: 0; }
+.send > .send-out { max-width: 40rem; } /* the link box of a second, third... Assignment */
 
 /* the preview of one item: a phone in the app's Chunky look, static (D17(3)) */
 .phone-preview { margin: 0; display: grid; gap: .6rem; justify-items: center; }
@@ -41,6 +42,7 @@ input[type="date"] { font: 400 1rem/1.4 var(--body); color: var(--ink); backgrou
 .pc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; }
 .pc-sig { font: 600 15pt/1.15 var(--display); overflow-wrap: anywhere; }
 .pc-due { font-weight: 700; }
+.pc-part { font-weight: 800; }
 .pc-brand { font: 600 11pt/1 var(--display); color: var(--ink-soft); }
 .pc-qr { display: grid; justify-items: center; gap: 1.5mm; text-align: center; font-weight: 700; font-size: 9.5pt; }
 .pc-code { width: 50mm; max-width: 100%; }
@@ -58,5 +60,7 @@ input[type="date"] { font: 400 1rem/1.4 var(--body); color: var(--ink); backgrou
   body.has-card > :not(main), body.has-card main > :not(#wysylka), body.has-card #wysylka > :not(.print-card) { display: none !important; }
   body.has-card main.wrap { padding: 0; max-width: none; }
   body.has-card .print-card { display: grid !important; margin: 0; box-shadow: none; }
+  /* several Assignments (ticket 21): each card on its own sheet */
+  body.has-card .print-card ~ .print-card { break-before: page; }
   .print-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

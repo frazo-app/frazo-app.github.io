@@ -281,7 +281,7 @@ let promptText = null;
 async function copyPrompt() {
   try {
     if (!promptText) {
-      const r = await fetch("import-prompt.txt");
+      const r = await fetch("import-prompt.txt", { cache: "no-cache" });
       if (!r.ok) throw new Error(String(r.status));
       promptText = await r.text();
     }

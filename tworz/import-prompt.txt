@@ -1,10 +1,10 @@
 Na zdjęciach są strony podręcznika do angielskiego dla dziecka. Wypisz wszystkie słówka, zwroty i krótkie zdania, których uczą te strony.
 
 Zasady:
-1. Tylko to, czego strony uczą i co widać na zdjęciach: podpisy obrazków, słowniczek, wyróżnione zwroty i zdania wzorcowe z ramek. Nic nie dodawaj i niczego z tego nie pomijaj, nawet gdy jest tego dużo. Pomiń polecenia ćwiczeń, zdania z ćwiczeń, czytanki, tytuły i imiona. Tej samej linii nie powtarzaj.
+1. Tylko to, czego strony uczą i co widać na zdjęciach: podpisy obrazków, słowniczek, wyróżnione zwroty i zdania wzorcowe z ramek. Nic nie dodawaj i niczego z tego nie pomijaj, nawet gdy jest tego dużo. Pomiń polecenia ćwiczeń, zdania z ćwiczeń, czytanki, tytuły i imiona. Pomiń też nazwy tematów i gramatyki, bo dziecko się ich nie uczy (np. days of the week, school things, numbers 1-10, verbs, possessive 's). Każde słówko tylko raz, także gdy wraca w innym rozdziale.
 2. Angielski: tak, jak jest wydrukowany w książce. Liczba mnoga zostaje (ears, burgers), zwrot zostaje cały (catch a ball). Pojedyncze słowo bez „a”, „an”, „the” i „to” (pen, nie a pen). Pisownia brytyjska. Słówka i zwroty małą literą (oprócz „I”, dni i miesięcy), zdania wielką literą i z kropką albo pytajnikiem.
 3. Polski: tak, jak jest w książce, jeśli jest wydrukowany; jeśli nie, najprostsze słowo, jakiego użyłoby dziecko. Zdanie przetłumacz całe i naturalnie, tak żeby z polskiego dało się odgadnąć angielskie (I've got a dog. | Mam psa.).
-4. Zdanie: najwyżej 6 słów, najwyżej 4 słowa znaczące (rzeczowniki, czasowniki, przymiotniki), bez imion. Dłuższe skróć tak, żeby nadal było poprawne, albo pomiń. Wzór z luką (I've got ...) uzupełnij słówkiem z tych samych stron. Krótkie odpowiedzi (Yes, it is. No, I don't.) pomiń.
+4. Zdanie: najwyżej 6 słów, najwyżej 4 słowa znaczące (rzeczowniki, czasowniki, przymiotniki), bez imion. Dłuższe skróć tak, żeby nadal było poprawne, albo pomiń. Wzór niedokończony (I've got ..., he can) uzupełnij słówkiem z tych samych stron do całego zdania albo pomiń. Krótkie odpowiedzi (Yes, it is. No, I don't.) zawsze pomiń, nawet gdy są w książce.
 5. Kolejność jak w książce. Przed słówkami każdego rozdziału napisz jego nagłówek tak, jak jest wydrukowany, w osobnej linii zaczynającej się od #, np. # Unit 1. Gdy pod tym poleceniem jest dopisane, którą część wziąć, weź tylko ją.
 6. Każda linia ze słówkiem, zwrotem lub zdaniem: angielski | polski. Angielski najwyżej 30 znaków, polski najwyżej 40 znaków; dłuższe skróć. Bez numerów, punktorów i emoji.
 

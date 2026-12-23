@@ -314,7 +314,7 @@ export function validate(lines, data) {
         }
       }
     }
-    if (s.kind === "s" && !r.length) s.missing = sentenceUnits(en, data, listKeys).filter((u) => !onList.has(unitKey(u, data)));
+    if (s.kind === "s" && !r.length) s.missing = sentenceUnits(en, data, new Set([...listKeys, ...(line.gloss || []).map(([w]) => itemKey(w))])).filter((u) => !onList.has(unitKey(u, data)));
     if (r.length) s.status = "fix";
     else s.status = s.course || data.vosk ? (s.course ? "course" : "own") : "pending";
     return s;
@@ -359,7 +359,7 @@ function courseWordOf(tok, data) {
 
 /**
  * The content words of a sentence, as the page offers to add them: a run of 3 or 2 words that is a course item or
- * already a line on the list ("pencil case") stays one unit; any other content word is one unit, as its course word.
+ * in listKeys (a line on the list, or a pair the answer's third column kept together: "get up") stays one unit; any other content word is one unit, as its course word.
  */
 export function sentenceUnits(en, data, listKeys = new Set()) {
   const t = voskTokens(en);
@@ -369,9 +369,12 @@ export function sentenceUnits(en, data, listKeys = new Set()) {
     let unit = null;
     for (const n of [3, 2]) {
       const run = t.slice(i, i + n);
-      if (run.length < n || data.functionWords.has(run[n - 1])) continue;
+      if (run.length < n) continue;
       const key = run.join(" ");
-      if (data.byKey.has(key) || listKeys.has(key)) { unit = key; i += n - 1; break; }
+      const course = data.byKey.get(key);
+      // a run ending in a function word is one unit only as a course WORD ("thank you"), not a phrase ("give me")
+      const ofCourse = course && (course.k === "w" || !data.functionWords.has(run[n - 1]));
+      if (ofCourse || listKeys.has(key)) { unit = key; i += n - 1; break; }
     }
     unit ??= courseWordOf(t[i], data);
     if (!out.includes(unit)) out.push(unit);

@@ -334,3 +334,17 @@ test("a sentence's third column gives the Polish of its words when they are adde
   const fixed = mergeFix(list, [1], "The dragon likes wizards | Smok lubi czarodziejów", newId);
   assert.deepEqual(fixed[0].gloss, list[0].gloss, "a fix without the column keeps the old one");
 });
+
+test("words that mean one thing together are added together: thank you, get up, ice cream", () => {
+  const missing = (en, gloss) => validate([{ en, pl: "x", gloss }], DATA)[0].missing;
+  assert.deepEqual(missing("I'm fine, thank you."), ["fine", "thank you"]);
+  assert.deepEqual(missing("Excuse me, is this your dog?"), ["excuse me", "dog"]);
+  assert.deepEqual(missing("I like ice cream very much").slice(0, 2), ["like", "ice cream"]);
+  assert.deepEqual(missing("I get up early", [["get up", "wstawać"], ["early", "wcześnie"]]), ["get up", "early"]);
+  assert.deepEqual(missing("Can you give me the ball?"), ["give", "ball"], "a course phrase is not a word");
+  let n = 10;
+  const out = addSentenceWords([{ id: 1, en: "I get up early", pl: "Wstaję wcześnie", gloss: [["get up", "wstawać"]] }], 1, DATA, () => n++);
+  assert.equal(out.find((e) => e.en === "get up").pl, "wstawać");
+  const thanks = addSentenceWords([{ id: 1, en: "I'm fine, thank you.", pl: "Dobrze, dziękuję.", gloss: [["fine", "dobrze"]] }], 1, DATA, () => n++);
+  assert.deepEqual(validate(thanks, DATA).map((s) => s.status), ["own", "course", "own"]);
+});

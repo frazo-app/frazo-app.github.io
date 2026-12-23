@@ -320,7 +320,7 @@ test("import-prompt.txt states the English and Polish length limits the page mar
 test("a sentence's third column gives the Polish of its words when they are added (D42)", () => {
   let n = 100;
   const newId = () => n++;
-  const lines = parseText("The dragon likes wizards. | Smok lubi czarodziejów. | dragon = smok, wizards = czarodzieje\na dragon | smok | x\npen | długopis | y");
+  const lines = parseText("The dragon likes wizards. | Smok lubi czarodziejów. | dragon = smok, wizards = czarodzieje.\na dragon | smok | x\npen | długopis | y");
   assert.equal(lines[0].pl, "Smok lubi czarodziejów.");
   assert.deepEqual(lines[0].gloss, [["dragon", "smok"], ["wizards", "czarodzieje"]]);
   assert.equal(lines[2].gloss, undefined, "a third column without = is dropped");

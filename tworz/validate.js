@@ -131,7 +131,7 @@ export function readLine(n, raw) {
 
 /** The third column of a sentence (D42), "like = lubić, carrots = marchewki" -> [["like", "lubić"], ...]. */
 export function sentenceGloss(text) {
-  return text.split(/[,;]/).map((p) => p.split("=").map(clean)).filter((p) => p.length === 2 && p[0] && p[1]);
+  return text.split(/[,;]/).map((p) => p.split("=").map((x) => clean(x).replace(/[.\s]+$/, ""))).filter((p) => p.length === 2 && p[0] && p[1]);
 }
 
 /** A pasted text -> its lines (items, headings and stray lines), in order. */

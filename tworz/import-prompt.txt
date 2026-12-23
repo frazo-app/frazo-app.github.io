@@ -1,12 +1,12 @@
-Na zdjęciach są strony podręcznika do angielskiego dla dziecka. Wypisz wszystkie słówka i zwroty, których uczą te strony.
+Na zdjęciach są strony podręcznika do angielskiego dla dziecka. Wypisz wszystkie słówka, zwroty i krótkie zdania, których uczą te strony.
 
 Zasady:
-1. Tylko to, czego strony uczą i co widać na zdjęciach: podpisy obrazków, słowniczek, wyróżnione zwroty. Nic nie dodawaj i niczego nie pomijaj, nawet gdy słówek jest dużo. Pomiń polecenia ćwiczeń, tytuły i imiona.
-2. Angielski: tak, jak jest wydrukowany w książce. Liczba mnoga zostaje (ears, burgers), zwrot zostaje cały (catch a ball). Pojedyncze słowo bez „a”, „an”, „the” i „to” (pen, nie a pen), pisownia brytyjska, małe litery (oprócz „I”, dni i miesięcy).
-3. Polski: tak, jak jest w książce, jeśli jest wydrukowany; jeśli nie, najprostsze słowo, jakiego użyłoby dziecko.
-4. Zdanie: najwyżej 6 słów, najwyżej 4 słowa znaczące (rzeczowniki, czasowniki, przymiotniki), bez imion. Dłuższe skróć albo pomiń.
+1. Tylko to, czego strony uczą i co widać na zdjęciach: podpisy obrazków, słowniczek, wyróżnione zwroty i zdania wzorcowe z ramek. Nic nie dodawaj i niczego z tego nie pomijaj, nawet gdy jest tego dużo. Pomiń polecenia ćwiczeń, zdania z ćwiczeń, czytanki, tytuły i imiona. Tej samej linii nie powtarzaj.
+2. Angielski: tak, jak jest wydrukowany w książce. Liczba mnoga zostaje (ears, burgers), zwrot zostaje cały (catch a ball). Pojedyncze słowo bez „a”, „an”, „the” i „to” (pen, nie a pen). Pisownia brytyjska. Słówka i zwroty małą literą (oprócz „I”, dni i miesięcy), zdania wielką literą i z kropką albo pytajnikiem.
+3. Polski: tak, jak jest w książce, jeśli jest wydrukowany; jeśli nie, najprostsze słowo, jakiego użyłoby dziecko. Zdanie przetłumacz całe i naturalnie, tak żeby z polskiego dało się odgadnąć angielskie (I've got a dog. | Mam psa.).
+4. Zdanie: najwyżej 6 słów, najwyżej 4 słowa znaczące (rzeczowniki, czasowniki, przymiotniki), bez imion. Dłuższe skróć tak, żeby nadal było poprawne, albo pomiń. Wzór z luką (I've got ...) uzupełnij słówkiem z tych samych stron. Krótkie odpowiedzi (Yes, it is. No, I don't.) pomiń.
 5. Kolejność jak w książce. Przed słówkami każdego rozdziału napisz jego nagłówek tak, jak jest wydrukowany, w osobnej linii zaczynającej się od #, np. # Unit 1. Gdy pod tym poleceniem jest dopisane, którą część wziąć, weź tylko ją.
-6. Każda linia ze słówkiem: angielski | polski. Angielski najwyżej 30 znaków, polski najwyżej 40 znaków; dłuższe skróć. Bez numerów, punktorów i emoji.
+6. Każda linia ze słówkiem, zwrotem lub zdaniem: angielski | polski. Angielski najwyżej 30 znaków, polski najwyżej 40 znaków; dłuższe skróć. Bez numerów, punktorów i emoji.
 
 Zanim odpowiesz, sprawdź każdą linię z zasadami 1-6; linię, która łamie zasadę, popraw albo usuń.
-Odpowiedz jednym blokiem kodu z samymi nagłówkami i liniami ze słówkami, bez żadnego tekstu przed nim ani po nim.
+Odpowiedz jednym blokiem kodu z samymi nagłówkami i liniami „angielski | polski”, bez żadnego tekstu przed nim ani po nim.

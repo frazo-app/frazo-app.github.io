@@ -311,4 +311,6 @@ test("import-prompt.txt states the English and Polish length limits the page mar
   assert.match(prompt, /wszystkie słówka/);
   assert.match(prompt, /# Unit 1/);
   assert.match(prompt, /ears/, "the printed form stays (no singular)");
+  assert.match(prompt, /krótkie zdania/, "it asks for the pattern sentences too");
+  assert.match(prompt, /Krótkie odpowiedzi [^\n]*pomiń/, "Yes, it is. and Yes, she is. share one Polish: not derivable");
 });

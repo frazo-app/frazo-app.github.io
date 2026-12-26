@@ -221,6 +221,8 @@ p, .small, .addr { -webkit-user-select: text; user-select: text; -webkit-touch-c
 .join { background: var(--green-soft); border: var(--stroke); border-radius: 28px; box-shadow: 0 7px 0 var(--ink); padding: clamp(1.5rem, 5vw, 3rem);
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 2rem; align-items: center; }
 .join-text { display: grid; gap: .8rem; max-width: 38rem; }
+.join-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.3rem; }
+.join-steps .btn { display: flex; width: fit-content; margin-top: .7rem; }
 .join img { width: clamp(6rem, 14vw, 9rem); }
 @media (max-width: 40rem) { .join { grid-template-columns: minmax(0, 1fr); } .join img { display: none; } }
 
@@ -273,11 +275,10 @@ p, .small, .addr { -webkit-user-select: text; user-select: text; -webkit-touch-c
         <h1>Dziecko mówi po angielsku. Sowa słucha.</h1>
         <p class="lead">Sowa Frazo pyta po polsku, dziecko odpowiada po angielsku, a telefon rozpoznaje mowę bez internetu. Bez reklam, bez konta, bez karty.</p>
         <div class="cta">
-          <a class="btn" href="https://groups.google.com/g/frazo-testerzy">1. Dołącz do grupy testerów</a>
-          <a class="btn" href="https://play.google.com/apps/testing/com.tomsoftix.english">2. Zainstaluj Frazo</a>
+          <a class="btn" href="#testuj">Chcę testować</a>
           <span class="pill">Wkrótce w Google Play</span>
         </div>
-        <p class="small">Użyj tego samego adresu Gmail w grupie i w Sklepie Play, na telefonie z Androidem.<br>Nie działa? Napisz do nas: <span class="addr">kontakt.frazo@gmail.com</span></p>
+        <p class="small">Dwa kroki na telefonie z Androidem, za darmo.<br>Nie działa? Napisz do nas: <span class="addr">kontakt.frazo@gmail.com</span></p>
       </div>
       <div class="stage">
         <svg class="spark s1" aria-hidden="true"><use href="#spark"/></svg>
@@ -404,9 +405,14 @@ p, .small, .addr { -webkit-user-select: text; user-select: text; -webkit-touch-c
       <div class="join">
         <div class="join-text">
           <h2>Pomóż przetestować Frazo</h2>
-          <p>Frazo jest teraz w testach w Google Play. Dołącz do grupy testerów tym samym adresem Gmail, którego używasz w Sklepie Play, a potem otwórz drugi przycisk na telefonie z Androidem, zaakceptuj zaproszenie i zainstaluj aplikację.</p>
-          <div class="cta"><a class="btn" href="https://groups.google.com/g/frazo-testerzy">1. Dołącz do grupy testerów</a>
-          <a class="btn" href="https://play.google.com/apps/testing/com.tomsoftix.english">2. Zainstaluj Frazo</a></div>
+          <p>Frazo jest teraz w testach zamkniętych w Google Play. Zrób te dwa kroki na telefonie z Androidem, w obu na tym samym koncie Google, którego używasz w Sklepie Play.</p>
+          <ol class="join-steps">
+            <li><b>Dołącz do grupy testerów.</b> Google może napisać, że nie masz dostępu do treści. To normalne: naciśnij „Dołącz do grupy” i potwierdź. W grupie nic więcej nie musisz robić, wróć na tę stronę.
+              <a class="btn" href="https://groups.google.com/g/frazo-testerzy" target="_blank" rel="noopener">1. Dołącz do grupy</a></li>
+            <li><b>Zostań testerem i zainstaluj Frazo.</b> Zaakceptuj zaproszenie, a potem przejdź do Sklepu Play i zainstaluj aplikację.
+              <a class="btn" href="https://play.google.com/apps/testing/com.tomsoftix.english" target="_blank" rel="noopener">2. Zainstaluj Frazo</a></li>
+          </ol>
+          <p class="small">Prosimy, zostań w teście co najmniej 14 dni. Google wymaga tego, zanim aplikacja trafi do wszystkich.</p>
           <p class="small">Link nie działa albo nie widzisz aplikacji? Podaj nam adres Google z Google Play, a dopiszemy Cię ręcznie:<br><span class="addr">kontakt.frazo@gmail.com</span></p>
           <p class="small">Wersja testowa służy do testowania i zgłaszania uwag. Prosimy nie udostępniać aplikacji ani jej treści dalej.</p>
         </div>
